@@ -59,7 +59,6 @@ export const ALLOWED_CVARS = new Map([
 
 export const WEATHER_TYPES = new Set(['rain', 'fog', 'clouds', 'wind', 'thunder']);
 
-export const TASK_ACTIONS = new Set(['say', 'save', 'writecfg', 'restart', 'oxide_reload']);
 
 export function firstToken(command) {
   return String(command ?? '').trim().split(/\s+/)[0] || '';
@@ -353,62 +352,4 @@ export function buildOxideUserGroup({ op, userId, group } = {}) {
   const operation = String(op ?? '').trim().toLowerCase();
   if (operation !== 'add' && operation !== 'remove') throw new Error('операция должна быть add или remove');
   return `oxide.usergroup ${operation} ${normalizeOxideTarget(userId)} ${normalizeGroupName(group)}`;
-}
-
-// ── Scheduled tasks ────────────────────────────────────────────────────────
-
-export function normalizeCron(input) {
-  const raw = String(input ?? '').trim().replace(/\s+/g, ' ');
-  if (!raw) throw new Error('cron-выражение обязательно');
-  if (raw.length > 100) throw new Error('cron-выражение слишком длинное');
-  const fields = raw.split(' ');
-  if (fields.length !== 5 && fields.length !== 6) {
-    throw new Error('cron-выражение должно состоять из 5 (или 6) полей, например: */5 * * * *');
-  }
-  for (const field of fields) {
-    if (!/^[0-9*/,\-?LW#]+$/i.test(field)) throw new Error('cron-выражение содержит недопустимые символы');
-  }
-  return raw;
-}
-
-export function normalizeTaskName(input) {
-  const clean = quoted(input, 64, { label: 'название задачи', required: true });
-  return clean;
-}
-
-/**
- * Validate a complete task definition and return the stored fields.
- * {
- *   name, cron, action: 'say'|'save'|'writecfg'|'restart'|'oxide_reload',
- *   message?, seconds?, enabled
- * }
- */
-export function normalizeTaskInput(input = {}) {
-  const name = normalizeTaskName(input.name);
-  const cron = normalizeCron(input.cron);
-  const action = String(input.action ?? '').trim().toLowerCase();
-  if (!TASK_ACTIONS.has(action)) {
-    throw new Error('действие задачи должно быть say, save, writecfg, restart или oxide_reload');
-  }
-  let message = null;
-  let seconds = null;
-  if (action === 'say') {
-    message = quoted(input.message, MAX_MESSAGE_LENGTH, { label: 'сообщение', required: true });
-  } else if (action === 'restart') {
-    seconds = normalizeRestartSeconds(input.seconds ?? DEFAULT_RESTART_SECONDS, DEFAULT_RESTART_SECONDS);
-  }
-  const enabled = input.enabled === undefined ? true : Boolean(input.enabled);
-  return { name, cron, action, message, seconds, enabled };
-}
-
-/** Build the RCON command for a stored task at execution time. */
-export function buildTaskCommand(task) {
-  switch (task.action) {
-    case 'say': return buildSay(task.message);
-    case 'save': return buildSave();
-    case 'writecfg': return buildWriteCfg();
-    case 'restart': return buildRestart(task.seconds ?? DEFAULT_RESTART_SECONDS);
-    case 'oxide_reload': return 'oxide.reload *';
-    default: throw new Error(`неизвестное действие задачи: ${task.action}`);
-  }
 }

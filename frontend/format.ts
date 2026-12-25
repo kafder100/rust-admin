@@ -118,10 +118,6 @@ export const ACTION_LABELS: Record<string, string> = {
   settings: 'настройки',
   'rcon-test': 'проверка RCON',
   connect: 'подключение',
-  'task-create': 'создание задачи',
-  'task-update': 'изменение задачи',
-  'task-delete': 'удаление задачи',
-  'task-run': 'выполнение задачи',
 };
 
 /** Список действий для фильтра журнала. */
@@ -130,7 +126,6 @@ export const AUDIT_ACTIONS: string[] = [
   'save', 'writecfg', 'restart', 'time', 'weather', 'cvar',
   'oxide_reload', 'oxide_load', 'oxide_unload', 'oxide_grant', 'oxide_revoke',
   'oxide_group', 'oxide_usergroup', 'refresh-players', 'settings', 'rcon-test',
-  'task-create', 'task-update', 'task-delete', 'task-run',
 ];
 
 export function actionLabel(action: string): string {

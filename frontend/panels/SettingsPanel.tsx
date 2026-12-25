@@ -196,7 +196,7 @@ export function SettingsPanel({
     <div className="space-y-4">
       {!settings.enabled ? (
         <div className="rounded-md border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
-          Rust Admin выключен для этого сервера: консоль, игроки, чат, баны, задачи и Oxide недоступны до включения.
+          Rust Admin выключен для этого сервера: консоль, игроки, чат, баны и Oxide недоступны до включения.
           Включите его ниже и сохраните настройки.
         </div>
       ) : null}

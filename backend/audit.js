@@ -34,10 +34,6 @@ export const KNOWN_ACTIONS = [
   'settings',
   'rcon-test',
   'connect',
-  'task-create',
-  'task-update',
-  'task-delete',
-  'task-run',
 ];
 
 /** Filter audit docs by actor, action type, free text and date range (UTC days). */

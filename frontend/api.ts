@@ -46,7 +46,6 @@ export interface RustInfo {
   settings: RustSettings;
   connection: RustConnection;
   actionCount: number;
-  taskCount: number;
 }
 
 export interface RustTransport {
@@ -189,35 +188,6 @@ export interface RustAuditPage {
   users: Array<{ id: string; name: string }>;
 }
 
-export type RustTaskAction = 'say' | 'save' | 'writecfg' | 'restart' | 'oxide_reload';
-
-export interface RustTask {
-  id: string;
-  serverId: string;
-  name: string;
-  cron: string;
-  action: RustTaskAction;
-  message: string | null;
-  seconds: number | null;
-  enabled: boolean;
-  createdBy: string | null;
-  createdByName: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
-  lastRunAt: string | null;
-  lastResult: string | null;
-  lastStatus: string | null;
-}
-
-export interface RustTaskInput {
-  name: string;
-  cron: string;
-  action: RustTaskAction;
-  message?: string;
-  seconds?: number;
-  enabled?: boolean;
-}
-
 export interface RustSendResult {
   sent: string;
   transport: string;
@@ -241,13 +211,6 @@ export interface RustConnectResult {
   transport?: RustTransport;
 }
 
-export interface RustTaskRunResult {
-  sent: string;
-  output: string;
-  summary: string;
-  ranAt: string;
-  startedAt: string;
-}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -509,38 +472,6 @@ export async function fetchActions(serverId: string, filters: RustActionFilters 
 export function auditCsvUrl(serverId: string, filters: RustActionFilters = {}): string {
   const qs = filterParams(filters, false).toString();
   return `/api/plugins/${PLUGIN}${sid(serverId)}/actions.csv?${qs}`;
-}
-
-// ── Scheduled tasks ────────────────────────────────────────────────────────
-
-export async function fetchTasks(serverId: string): Promise<RustTask[]> {
-  const res = await unwrap<any>(api.get(`${sid(serverId)}/tasks`));
-  return Array.isArray(res.tasks) ? res.tasks : [];
-}
-
-export async function createTask(serverId: string, input: RustTaskInput): Promise<RustTask> {
-  const res = await unwrap<any>(api.post(`${sid(serverId)}/tasks`, input));
-  return res.task;
-}
-
-export async function updateTask(serverId: string, taskId: string, input: Partial<RustTaskInput>): Promise<RustTask> {
-  const res = await unwrap<any>(api.put(`${sid(serverId)}/tasks/${encodeURIComponent(taskId)}`, input));
-  return res.task;
-}
-
-export async function deleteTask(serverId: string, taskId: string): Promise<void> {
-  await unwrap(api.del(`${sid(serverId)}/tasks/${encodeURIComponent(taskId)}`));
-}
-
-export async function runTask(serverId: string, taskId: string): Promise<RustTaskRunResult> {
-  const res = await unwrap<any>(api.post(`${sid(serverId)}/tasks/${encodeURIComponent(taskId)}/run`, {}));
-  return {
-    sent: String(res.sent ?? ''),
-    output: String(res.output ?? ''),
-    summary: String(res.summary ?? ''),
-    ranAt: String(res.ranAt ?? ''),
-    startedAt: String(res.startedAt ?? ''),
-  };
 }
 
 // ── Live updates over the panel WebSocket gateway ──────────────────────────

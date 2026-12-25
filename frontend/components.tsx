@@ -1,14 +1,13 @@
 /**
  * Rust Admin — главная вкладка сервера: шапка со статусами, сводные
  * показатели и внутренние разделы (консоль, игроки, чат, сервер, Oxide,
- * баны, задачи, журнал, настройки).
+ * баны, журнал, настройки).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Ban,
   Crosshair,
-  ListChecks,
   MessageSquare,
   Puzzle,
   Radio,
@@ -39,11 +38,10 @@ import type { ChatEntry } from './panels/ChatPanel';
 import { ServerPanel } from './panels/ServerPanel';
 import { OxidePanel } from './panels/OxidePanel';
 import { BansPanel } from './panels/BansPanel';
-import { TasksPanel } from './panels/TasksPanel';
 import { AuditPanel } from './panels/AuditPanel';
 import { SettingsPanel } from './panels/SettingsPanel';
 
-type TabId = 'console' | 'players' | 'chat' | 'server' | 'oxide' | 'bans' | 'tasks' | 'audit' | 'settings';
+type TabId = 'console' | 'players' | 'chat' | 'server' | 'oxide' | 'bans' | 'audit' | 'settings';
 
 const EMPTY_CONNECTION: RustConnection = {
   connected: false,
@@ -61,7 +59,6 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof Terminal }> = [
   { id: 'server', label: 'Сервер', icon: ServerIcon },
   { id: 'oxide', label: 'Oxide/uMod', icon: Puzzle },
   { id: 'bans', label: 'Баны', icon: Ban },
-  { id: 'tasks', label: 'Задачи', icon: ListChecks },
   { id: 'audit', label: 'Журнал', icon: ScrollText },
   { id: 'settings', label: 'Настройки', icon: Settings },
 ];
@@ -519,7 +516,6 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
                 <Radio className="h-3 w-3 mr-1" /> {wsLive ? 'живые события' : 'WS переподключается'}
               </Badge>
               <Badge tone="zinc">записей в журнале: {info.actionCount}</Badge>
-              <Badge tone="zinc">задач: {info.taskCount}</Badge>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -537,7 +533,7 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
         {!enabled ? (
           <div className="mt-3 rounded-md border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
             Rust Admin выключен для этого сервера. Откройте раздел «Настройки», включите вкладку и сохраните — после
-            этого станут доступны консоль, игроки, чат, баны, задачи и Oxide/uMod.
+            этого станут доступны консоль, игроки, чат, баны и Oxide/uMod.
           </div>
         ) : null}
         {enabled && liveError && tab !== 'players' ? (
@@ -678,8 +674,6 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
         />
       ) : tab === 'bans' ? (
         <BansPanel serverId={serverId} refreshKey={refreshKey} onChanged={bumpChanged} />
-      ) : tab === 'tasks' ? (
-        <TasksPanel serverId={serverId} refreshKey={refreshKey} onChanged={bumpChanged} />
       ) : tab === 'audit' ? (
         <AuditPanel serverId={serverId} refreshKey={refreshKey} />
       ) : (

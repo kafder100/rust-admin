@@ -25,7 +25,6 @@ import {
   buildRestart,
   buildSave,
   buildSay,
-  buildTaskCommand,
   buildUnban,
   buildWeather,
   buildWriteCfg,
@@ -36,7 +35,6 @@ import {
   normalizePluginName,
   normalizeRestartSeconds,
   normalizeSteamId,
-  normalizeTaskInput,
   validateCommand,
 } from './commands.js';
 import { parseOxidePluginsResponse, parseOxideShow, parseOxideVersion, parsePlayerList, parseServerInfo, parseBanList, isNotFound } from './parsers.js';
@@ -53,7 +51,6 @@ import {
 } from './audit.js';
 
 const CFG_CACHE_TTL_MS = 10_000;
-const MAX_TASKS_PER_SERVER = 50;
 const MAX_OUTPUT_CHARS = 60_000;
 const JSON_COMMANDS = new Set(['serverinfo', 'playerlist']);
 const MAX_ACTION_HISTORY = 1000;
@@ -71,7 +68,6 @@ let manager = null;
 let idleTracker = null;
 let active = false;
 const cfgCache = new Map();
-const runningTaskIds = new Set();
 /** serverId -> { lines: Array<{ts,line}>, timer: Timeout|null } */
 const consoleBatches = new Map();
 
@@ -508,163 +504,6 @@ async function backfillActorNames(ctx, docs) {
   }
 }
 
-// ── Task helpers ───────────────────────────────────────────────────────────
-
-function serializeTask(doc) {
-  return {
-    id: doc.id,
-    serverId: doc.serverId,
-    name: doc.name,
-    cron: doc.cron,
-    action: doc.action,
-    message: doc.message ?? null,
-    seconds: doc.seconds ?? null,
-    enabled: doc.enabled !== false,
-    createdBy: doc.createdBy ?? null,
-    createdByName: doc.createdByName ?? null,
-    createdAt: doc.createdAt ?? null,
-    updatedAt: doc.updatedAt ?? null,
-    lastRunAt: doc.lastRunAt ?? null,
-    lastResult: doc.lastResult ?? null,
-    lastStatus: doc.lastStatus ?? null,
-  };
-}
-
-function describeTaskAction(task) {
-  switch (task.action) {
-    case 'say': return `сообщение в чат: ${task.message}`;
-    case 'save': return 'сохранить мир (server.save)';
-    case 'writecfg': return 'записать конфиг (server.writecfg)';
-    case 'restart': return `перезапуск сервера через ${task.seconds ?? 10} с`;
-    case 'oxide_reload': return 'перезагрузить все плагины Oxide';
-    default: return String(task.action || '');
-  }
-}
-
-function makeTaskId() {
-  return `task_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function registerCron(ctx, cron) {
-  if (typeof ctx.scheduleTask !== 'function') {
-    throw new Error('планировщик задач недоступен в этой версии панели');
-  }
-  ctx.scheduleTask(cron, async () => {
-    if (!active) return;
-    await runTasksForCron(ctx, cron);
-  });
-}
-
-async function loadTasks(ctx, serverId) {
-  const docs = await ctx.collection('rust_tasks').find({ serverId }, { sort: { createdAt: 1 } });
-  return Array.isArray(docs) ? docs : [];
-}
-
-/**
- * Execute one stored task now. Updates lastRunAt/lastResult, writes an audit
- * entry and broadcasts. Throws on failure after recording the failure.
- */
-async function executeTask(ctx, task, { trigger = 'schedule', userId = null } = {}) {
-  const taskId = task.id ?? task._id;
-  const startedAt = new Date().toISOString();
-  let sent = null;
-  let output = null;
-  let error = null;
-
-  try {
-    const server = await loadServer(ctx, task.serverId);
-    const settings = await getSettings(ctx, task.serverId);
-    if (!settings.enabled) throw new Error('Rust Admin не включён для этого сервера');
-    sent = buildTaskCommand(task);
-    const res = await sendRcon(ctx, server, settings, sent, { timeoutMs: 15_000 });
-    output = res.output == null ? '' : String(res.output);
-  } catch (err) {
-    error = err?.message || 'ошибка выполнения задачи';
-  }
-
-  const finishedAt = new Date().toISOString();
-  const compact = String(output ?? '').replace(/\s+/g, ' ').trim();
-  const summary = (error ? `ошибка: ${error}` : compact || 'выполнено').slice(0, 300);
-  try {
-    await ctx.collection('rust_tasks').update(
-      { id: taskId },
-      {
-        $set: {
-          lastRunAt: finishedAt,
-          lastResult: summary,
-          lastStatus: error ? 'error' : 'ok',
-          updatedAt: new Date().toISOString(),
-        },
-      },
-    );
-  } catch (err) {
-    ctx.logger?.debug?.({ err: err?.message, taskId }, 'Не удалось сохранить результат задачи');
-  }
-
-  await recordAction(ctx, {
-    serverId: task.serverId,
-    action: 'task-run',
-    command: sent || String(task.action || 'task'),
-    target: task.name || taskId,
-    detail: `[${trigger === 'schedule' ? 'по расписанию' : 'вручную'}] ${summary}`,
-    createdBy: userId,
-    transport: sent ? 'rcon' : null,
-  });
-  notifyChanged(ctx, task.serverId, ['actions', 'tasks']);
-
-  if (error) {
-    const e = new Error(error);
-    e.statusCode = 502;
-    throw e;
-  }
-  return { sent, output: output ?? '', summary, ranAt: finishedAt, startedAt };
-}
-
-async function runTasksForCron(ctx, cron) {
-  let tasks = [];
-  try {
-    tasks = await ctx.collection('rust_tasks').find({ cron, enabled: true });
-  } catch (err) {
-    ctx.logger?.warn?.({ err: err?.message, cron }, 'Не удалось загрузить задачи по расписанию');
-    return;
-  }
-  for (const task of Array.isArray(tasks) ? tasks : []) {
-    if (!task || task.enabled === false) continue;
-    const id = task.id ?? task._id;
-    if (!id || runningTaskIds.has(id)) continue;
-    runningTaskIds.add(id);
-    try {
-      await executeTask(ctx, task, { trigger: 'schedule', userId: null });
-    } catch (err) {
-      ctx.logger?.warn?.({ err: err?.message, taskId: id, name: task.name }, 'Задача по расписанию завершилась с ошибкой');
-    } finally {
-      runningTaskIds.delete(id);
-    }
-  }
-}
-
-/** (Re)register every distinct cron expression used by enabled tasks. */
-async function refreshSchedules(ctx) {
-  if (!active) return;
-  let docs = [];
-  try {
-    docs = await ctx.collection('rust_tasks').find({ enabled: true });
-  } catch (err) {
-    ctx.logger?.warn?.({ err: err?.message }, 'Не удалось загрузить задачи для планировщика');
-    return;
-  }
-  const crons = [...new Set((Array.isArray(docs) ? docs : [])
-    .filter((t) => t && t.enabled !== false && t.cron)
-    .map((t) => String(t.cron)))];
-  for (const cron of crons) {
-    try {
-      registerCron(ctx, cron);
-    } catch (err) {
-      ctx.logger?.warn?.({ err: err?.message, cron }, 'Не удалось зарегистрировать cron-задачу');
-    }
-  }
-}
-
 // ── Plugin lifecycle ───────────────────────────────────────────────────────
 
 const plugin = {
@@ -693,18 +532,13 @@ const plugin = {
       handler: wrap(async (request) => {
         const server = await loadServer(ctx, request.params.id);
         const settings = await getSettings(ctx, server.id);
-        const safeCount = (name, filter) => ctx.collection(name).count(filter).catch(() => 0);
-        const [actionCount, taskCount] = await Promise.all([
-          safeCount('rust_actions', { serverId: server.id }),
-          safeCount('rust_tasks', { serverId: server.id }),
-        ]);
+        const actionCount = await ctx.collection('rust_actions').count({ serverId: server.id }).catch(() => 0);
         return {
           success: true,
           server: publicServer(server),
           settings,
           connection: mgr.getState(server.id),
           actionCount,
-          taskCount,
         };
       }),
     });
@@ -1802,174 +1636,6 @@ const plugin = {
       }),
     });
 
-    // ── Scheduled tasks (CRUD + manual run) ────────────────────────────────
-
-    ctx.registerRoute({
-      method: 'GET',
-      url: '/servers/:id/tasks',
-      preHandler: requireRead(),
-      handler: wrap(async (request) => {
-        const server = await loadServer(ctx, request.params.id);
-        const tasks = await loadTasks(ctx, server.id);
-        return { success: true, tasks: tasks.map(serializeTask) };
-      }),
-    });
-
-    ctx.registerRoute({
-      method: 'POST',
-      url: '/servers/:id/tasks',
-      preHandler: requireWrite(),
-      handler: wrap(async (request, reply) => {
-        const server = await loadServer(ctx, request.params.id);
-        const settings = await getSettings(ctx, server.id);
-        if (!requireServerEnabled(settings, reply)) return;
-        const existing = await loadTasks(ctx, server.id);
-        if (existing.length >= MAX_TASKS_PER_SERVER) {
-          return reply.status(400).send({
-            success: false,
-            error: `слишком много задач для одного сервера (максимум ${MAX_TASKS_PER_SERVER})`,
-          });
-        }
-        const fields = normalizeTaskInput(request.body ?? {});
-        if (fields.enabled) {
-          try {
-            registerCron(ctx, fields.cron);
-          } catch (err) {
-            return reply.status(400).send({
-              success: false,
-              error: `некорректное cron-выражение: ${err?.message || err}`,
-            });
-          }
-        }
-        const user = getUserId(ctx, request);
-        const now = new Date().toISOString();
-        const doc = {
-          id: makeTaskId(),
-          serverId: server.id,
-          ...fields,
-          createdBy: user,
-          createdByName: await actorName(ctx, user),
-          createdAt: now,
-          updatedAt: now,
-          lastRunAt: null,
-          lastResult: null,
-          lastStatus: null,
-        };
-        await ctx.collection('rust_tasks').insert(doc);
-        await recordAction(ctx, {
-          serverId: server.id,
-          action: 'task-create',
-          command: fields.cron,
-          target: fields.name,
-          detail: describeTaskAction(fields),
-          createdBy: user,
-        });
-        notifyChanged(ctx, server.id, ['actions', 'tasks']);
-        return { success: true, task: serializeTask(doc) };
-      }),
-    });
-
-    ctx.registerRoute({
-      method: 'PUT',
-      url: '/servers/:id/tasks/:taskId',
-      preHandler: requireWrite(),
-      handler: wrap(async (request, reply) => {
-        const server = await loadServer(ctx, request.params.id);
-        const settings = await getSettings(ctx, server.id);
-        if (!requireServerEnabled(settings, reply)) return;
-        const taskId = request.params.taskId;
-        const col = ctx.collection('rust_tasks');
-        const existing = await col.findOne({ serverId: server.id, id: taskId });
-        if (!existing) return reply.status(404).send({ success: false, error: 'задача не найдена' });
-        const body = request.body && typeof request.body === 'object' ? request.body : {};
-        let fields;
-        try {
-          fields = normalizeTaskInput({
-            name: body.name !== undefined ? body.name : existing.name,
-            cron: body.cron !== undefined ? body.cron : existing.cron,
-            action: body.action !== undefined ? body.action : existing.action,
-            message: body.message !== undefined ? body.message : existing.message,
-            seconds: body.seconds !== undefined ? body.seconds : existing.seconds,
-            enabled: body.enabled !== undefined ? Boolean(body.enabled) : existing.enabled !== false,
-          });
-        } catch (err) {
-          return reply.status(400).send({ success: false, error: err?.message || 'некорректные параметры задачи' });
-        }
-        if (fields.enabled) {
-          try {
-            registerCron(ctx, fields.cron);
-          } catch (err) {
-            return reply.status(400).send({
-              success: false,
-              error: `некорректное cron-выражение: ${err?.message || err}`,
-            });
-          }
-        }
-        const now = new Date().toISOString();
-        await col.update({ serverId: server.id, id: taskId }, { $set: { ...fields, updatedAt: now } });
-        await recordAction(ctx, {
-          serverId: server.id,
-          action: 'task-update',
-          command: fields.cron,
-          target: fields.name,
-          detail: `${fields.enabled ? 'вкл' : 'выкл'}; ${describeTaskAction(fields)}`,
-          createdBy: getUserId(ctx, request),
-        });
-        notifyChanged(ctx, server.id, ['actions', 'tasks']);
-        const fresh = await col.findOne({ serverId: server.id, id: taskId });
-        return { success: true, task: serializeTask(fresh ?? { ...existing, ...fields, updatedAt: now }) };
-      }),
-    });
-
-    ctx.registerRoute({
-      method: 'DELETE',
-      url: '/servers/:id/tasks/:taskId',
-      preHandler: requireWrite(),
-      handler: wrap(async (request, reply) => {
-        const server = await loadServer(ctx, request.params.id);
-        const settings = await getSettings(ctx, server.id);
-        if (!requireServerEnabled(settings, reply)) return;
-        const taskId = request.params.taskId;
-        const col = ctx.collection('rust_tasks');
-        const existing = await col.findOne({ serverId: server.id, id: taskId });
-        if (!existing) return reply.status(404).send({ success: false, error: 'задача не найдена' });
-        await col.delete({ serverId: server.id, id: taskId });
-        await recordAction(ctx, {
-          serverId: server.id,
-          action: 'task-delete',
-          command: existing.cron,
-          target: existing.name,
-          detail: describeTaskAction(existing),
-          createdBy: getUserId(ctx, request),
-        });
-        notifyChanged(ctx, server.id, ['actions', 'tasks']);
-        return { success: true, deleted: taskId };
-      }),
-    });
-
-    ctx.registerRoute({
-      method: 'POST',
-      url: '/servers/:id/tasks/:taskId/run',
-      preHandler: requireWrite(),
-      handler: wrap(async (request, reply) => {
-        const server = await loadServer(ctx, request.params.id);
-        const settings = await getSettings(ctx, server.id);
-        if (!requireServerEnabled(settings, reply)) return;
-        const taskId = request.params.taskId;
-        const task = await ctx.collection('rust_tasks').findOne({ serverId: server.id, id: taskId });
-        if (!task) return reply.status(404).send({ success: false, error: 'задача не найдена' });
-        if (runningTaskIds.has(taskId)) {
-          return reply.status(409).send({ success: false, error: 'задача уже выполняется' });
-        }
-        runningTaskIds.add(taskId);
-        try {
-          const result = await executeTask(ctx, task, { trigger: 'manual', userId: getUserId(ctx, request) });
-          return { success: true, task: serializeTask(task), ...result };
-        } finally {
-          runningTaskIds.delete(taskId);
-        }
-      }),
-    });
   },
 
   async onEnable(ctx) {
@@ -1977,7 +1643,6 @@ const plugin = {
     liveCtx = ctx;
     ensureManager();
     idleTracker?.start();
-    await refreshSchedules(ctx);
     ctx.logger.info('Rust Admin plugin enabled');
   },
 
@@ -2006,7 +1671,6 @@ const plugin = {
     manager = null;
     liveCtx = null;
     cfgCache.clear();
-    runningTaskIds.clear();
     ctx.logger.info('Rust Admin plugin unloaded');
   },
 };

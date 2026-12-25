@@ -220,7 +220,7 @@ export function AuditPanel({ serverId, refreshKey }: { serverId: string; refresh
           <p className="text-sm text-muted-foreground">
             {hasFilters
               ? 'По выбранным фильтрам записей нет. Попробуйте сбросить фильтры или изменить период.'
-              : 'Журнал пока пуст: действия администраторов (команды, кики, баны, настройки, задачи) появятся здесь.'}
+              : 'Журнал пока пуст: действия администраторов (команды, кики, баны, настройки) появятся здесь.'}
           </p>
         ) : null}
 
@@ -276,9 +276,9 @@ export function AuditPanel({ serverId, refreshKey }: { serverId: string; refresh
 
 function actionTone(action: string): 'zinc' | 'green' | 'red' | 'amber' | 'blue' | 'purple' {
   if (['kick', 'ban', 'tempban', 'restart', 'unban'].includes(action)) return 'red';
-  if (['mute', 'unmute', 'settings', 'task-delete', 'oxide_unload'].includes(action)) return 'amber';
+  if (['mute', 'unmute', 'settings', 'oxide_unload'].includes(action)) return 'amber';
   if (action.startsWith('oxide')) return 'purple';
   if (['save', 'writecfg', 'say', 'time', 'weather', 'cvar'].includes(action)) return 'green';
-  if (['task-create', 'task-update', 'task-run', 'command', 'refresh-players', 'rcon-test'].includes(action)) return 'blue';
+  if (['command', 'refresh-players', 'rcon-test'].includes(action)) return 'blue';
   return 'zinc';
 }
