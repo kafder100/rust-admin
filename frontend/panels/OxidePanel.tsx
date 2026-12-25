@@ -397,15 +397,15 @@ export function OxidePanel({
               variant="outline"
               onClick={() => void checkUpdates()}
               disabled={!updates?.configured || updates?.running || checking}
-              title="Одна общая проверка обновлений всех плагинов на oxidemod.com (автоматически — не чаще раза в сутки)"
+              title="Одна общая проверка обновлений всех плагинов на oxidemod.com: в API запрашиваются только новые и устаревшие (старше 24 ч) плагины"
             >
               {updates?.running || checking ? <Spinner /> : <RefreshCw className="h-3.5 w-3.5" />} Проверить обновления
             </Button>
           </div>
           <p className="mt-1.5 text-[11px] text-muted-foreground">
             Плагины сверяются с каталогом oxidemod.com по названию и автору: для найденных показываются ссылка на страницу
-            и доступность обновления, остальные не отмечаются. Результаты сохраняются; автоматическая проверка — не чаще
-            раза в 24 часа.
+            и доступность обновления, остальные не отмечаются. База плагинов общая для всех серверов: в API запрашиваются
+            только плагины, которых в ней нет или которые проверялись больше 24 часов назад.
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 mb-3">
