@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25T21:50:09Z",
+  "updatedAt": "2026-12-25T21:50:49Z",
   "plugins": [
     {
       "name": "rust-admin",
@@ -19,7 +19,7 @@
         "admin",
         "server-management"
       ],
-      "sha256": "a9455778a8ec3b942df86fd88ade3667e452144a58e0df99cd8488c90b962176"
+      "sha256": "f11b71c05a74474aca417fb9f149758dbee91eb70f6016638476e92570974523"
     }
   ]
 }
