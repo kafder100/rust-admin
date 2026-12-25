@@ -169,10 +169,9 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
   SHA-256 и обновляет `index.json`. Скрипт не требует npm-зависимостей: ZIP собирается средствами Node.js.
 - GitHub Actions (`.github/workflows/marketplace.yml`) на каждый push в `main` пересобирает `frontend/frontend.mjs`,
   пакет и `index.json` и коммитит обновления, поэтому индекс всегда соответствует опубликованному пакету.
-- Официальный индекс: чтобы плагин появился в маркетплейсе Catalyst **без добавления источника**, в
-  `catalystctl/catalyst-plugins` отправлен pull request
-  [PR #2](https://github.com/catalystctl/catalyst-plugins/pull/2) с каталогом `rust-admin/` и записью в `index.json`.
-  После принятия PR CI официального репозитория соберёт пакет и опубликует его в ветке `dist`.
+- Официальный индекс: чтобы плагин появился в маркетплейсе Catalyst **без добавления источника**, его нужно добавить
+  в официальный репозиторий `catalystctl/catalyst-plugins` (каталог `rust-admin/` и запись в `index.json`). По правилам
+  репозитория это делается через pull request; после принятия CI соберёт пакет и опубликует его в ветке `dist`.
 
 ---
 
