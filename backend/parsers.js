@@ -232,8 +232,11 @@ export function parseOxidePluginsResponse(text) {
   const plugins = [];
   for (const line of raw.split(/\r?\n/)) {
     if (!line.trim()) continue;
+    // Line format: 01 "Admin Radar" (5.4.3) by nivex (1.22s / 2 MB) - AdminRadar.cs
+    // The trailing "(<time>s / <memory>)" stats block is optional (older builds print
+    // only "(<time>s)" or nothing), and it must never leak into the author field.
     let m = line.match(
-      /^\s*(\d+)\s+"?([^"]*?)"?\s+\(([^)]*)\)\s+by\s+(.+?)(?:\s+\((\d+(?:\.\d+)?)s\))?\s+-\s+(\S+)\s*$/,
+      /^\s*(\d+)\s+"?([^"]*?)"?\s+\(([^)]*)\)\s+by\s+(.+?)(?:\s+\((\d+(?:\.\d+)?)\s*s(?:\s*\/\s*[^)]*)?\))?\s+-\s+(\S+)\s*$/,
     );
     if (!m) {
       // Very old format without version/author parentheses.

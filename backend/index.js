@@ -42,6 +42,7 @@ import { resolveRconTarget, sourceLabel } from './detect.js';
 import { createRconManager, probeRcon } from './rcon.js';
 import { createIdleTracker } from './idle.js';
 import {
+  OXIDEMOD_CACHE_VERSION,
   OXIDEMOD_REFRESH_MS,
   buildUpdateEntry,
   createOxideClient,
@@ -216,6 +217,7 @@ async function readOxideCache(ctx, serverId) {
     const doc = await ctx.collection('rust_oxidemod').findOne({ serverId });
     if (doc && typeof doc === 'object') {
       return {
+        version: Number.isInteger(doc.version) ? doc.version : 1,
         checkedAt: typeof doc.checkedAt === 'string' ? doc.checkedAt : null,
         entries: doc.entries && typeof doc.entries === 'object' && !Array.isArray(doc.entries) ? doc.entries : {},
         lastError: typeof doc.lastError === 'string' ? doc.lastError : null,
@@ -225,23 +227,28 @@ async function readOxideCache(ctx, serverId) {
   } catch (err) {
     ctx?.logger?.debug?.({ err: err?.message, serverId }, 'Rust Admin: oxide updates cache read failed');
   }
-  return { checkedAt: null, entries: {}, lastError: null, cooldownUntil: null };
+  return { version: OXIDEMOD_CACHE_VERSION, checkedAt: null, entries: {}, lastError: null, cooldownUntil: null };
 }
 
 async function writeOxideCache(ctx, serverId, patch) {
   const col = ctx.collection('rust_oxidemod');
   const now = new Date().toISOString();
   const existing = await col.findOne({ serverId }).catch(() => null);
+  // Only a snapshot that actually finished (has checkedAt) is stamped with the
+  // current matcher version; an error patch keeps the old version so the
+  // outdated snapshot stays stale and is retried after the cooldown.
+  const version = patch.checkedAt ? OXIDEMOD_CACHE_VERSION : (existing?.version ?? 1);
   if (existing) {
-    await col.update({ serverId }, { $set: { ...patch, updatedAt: now } });
+    await col.update({ serverId }, { $set: { ...patch, version, updatedAt: now } });
   } else {
     await col.insert({
-      serverId, checkedAt: null, entries: {}, lastError: null, cooldownUntil: null, ...patch, updatedAt: now,
+      serverId, version, checkedAt: null, entries: {}, lastError: null, cooldownUntil: null, ...patch, updatedAt: now,
     });
   }
 }
 
 function oxideCacheStale(cache, nowMs = Date.now()) {
+  if (cache?.version !== OXIDEMOD_CACHE_VERSION) return true;
   if (!cache?.checkedAt) return true;
   const t = Date.parse(cache.checkedAt);
   return !Number.isFinite(t) || nowMs - t >= OXIDEMOD_REFRESH_MS;

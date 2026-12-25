@@ -27,6 +27,12 @@ export const OXIDEMOD_REFRESH_MS = 24 * 60 * 60 * 1000;
 export const OXIDEMOD_MIN_INTERVAL_MS = 1050;
 export const OXIDEMOD_SEARCH_LIMIT = 50;
 export const OXIDEMOD_BATCH_IDS = 50;
+/**
+ * Cache schema/matcher version. Snapshots produced by an older matcher
+ * (v1: authors polluted by the "(12.3s / 2 MB)" stats block) are treated as
+ * stale and refreshed automatically after an update.
+ */
+export const OXIDEMOD_CACHE_VERSION = 2;
 
 /**
  * Lowercase, NFKC, strip everything except letters and digits.
@@ -91,24 +97,56 @@ export function isUpdateAvailable(remoteVersion, installedVersion) {
   return compareVersions(remote, installed) > 0;
 }
 
+const AUTHOR_DECORATION_RE = /^(?:developed|created|maintained|updated|originally|original|made|coded|written)\s+by\s+/i;
+const AUTHOR_PREFIX_RE = /^(?:by|author|authors|from)\s*:?\s+/i;
+
+/**
+ * Candidate author names from an oxide.plugins author string.
+ *
+ * Rust plugins often list several authors and decorations in [Info]:
+ *   "Wolf/lukesprogg/Arainrr/James/Bushhy"
+ *   "Vlad-0003 / Orange / rostov114"
+ *   "Absolut & killyOu"
+ *   "RustPlugin.ru - Developed by Vlad-00003"
+ * Returns normalized candidate names (with "Developed by" / "by" prefixes removed).
+ */
+export function pluginAuthorCandidates(author) {
+  const raw = String(author ?? '').trim();
+  if (!raw) return [];
+  const out = new Set();
+  const add = (value) => {
+    const clean = String(value ?? '')
+      .trim()
+      .replace(AUTHOR_DECORATION_RE, '')
+      .replace(AUTHOR_PREFIX_RE, '')
+      .trim();
+    const norm = normalizeKeyPart(clean);
+    if (norm) out.add(norm);
+  };
+  add(raw);
+  for (const part of raw.split(/\s*(?:\/|&|,|;|\||\+|\band\b|\s-\s)\s*/i)) add(part);
+  return [...out];
+}
+
 /**
  * Pick the resource whose NAME and AUTHOR both match the installed plugin.
  * Returns null when nothing matches (such plugins are shown without any
  * oxidemod extras). Name is compared against the plugin title and its file
- * name; author against the resource author's username.
+ * name; author — any of the plugin's declared authors (see
+ * pluginAuthorCandidates) against the resource author's username.
  */
 export function findMatchingResource(resources, plugin) {
   const pluginNames = new Set(
     [normalizeKeyPart(plugin?.title), normalizeKeyPart(plugin?.name)].filter(Boolean),
   );
-  const pluginAuthor = normalizeKeyPart(plugin?.author);
-  if (pluginNames.size === 0 || !pluginAuthor) return null;
+  const authorCandidates = new Set(pluginAuthorCandidates(plugin?.author));
+  if (pluginNames.size === 0 || authorCandidates.size === 0) return null;
   const matches = (Array.isArray(resources) ? resources : []).filter((r) => {
     if (!r || typeof r !== 'object') return false;
     if (r.type && String(r.type).toLowerCase() !== 'plugin') return false;
     const resName = normalizeKeyPart(r.name);
     const resAuthor = normalizeKeyPart(r.author?.username ?? (typeof r.author === 'string' ? r.author : ''));
-    return Boolean(resName) && pluginNames.has(resName) && resAuthor === pluginAuthor;
+    return Boolean(resName) && pluginNames.has(resName) && authorCandidates.has(resAuthor);
   });
   if (matches.length === 0) return null;
   // Several resources with the same name + author: keep the freshest one.

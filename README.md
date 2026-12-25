@@ -9,11 +9,11 @@
 самодостаточный бандл `frontend/frontend.mjs` (React и иконки встроены), все изменения фиксируются в журнале аудита.
 
 - Имя пакета: `rust-admin`
-- Версия: `1.1.0`
+- Версия: `1.1.1`
 - Лицензия: MIT (см. `LICENSE`)
 - Репозиторий: <https://github.com/kafder100/rust-admin>
 - Индекс маркетплейса: `https://raw.githubusercontent.com/kafder100/rust-admin/main/index.json`
-- Пакет: `dist/plugins/rust-admin-1.1.0.catpkg.zip` в репозитории и в GitHub Releases
+- Пакет: `dist/plugins/rust-admin-1.1.1.catpkg.zip` в репозитории и в GitHub Releases
 
 ---
 
@@ -130,8 +130,8 @@ rust-admin/
 
 - **URL индекса:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/index.json`
 - **Страница проекта:** <https://github.com/kafder100/rust-admin>
-- **Пакет:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.1.0.catpkg.zip`
-  (SHA-256 закреплён в `index.json`; файл также приложен к GitHub Release `v1.1.0`)
+- **Пакет:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.1.1.catpkg.zip`
+  (SHA-256 закреплён в `index.json`; файл также приложен к GitHub Release `v1.1.1`)
 
 ### Способ 1. Добавить источник в самой панели (рекомендуется)
 
@@ -142,8 +142,8 @@ rust-admin/
    - **New marketplace label** («Новый лейбл торговой площадки»): `Rust Admin` (необязательно)
    - нажмите **Add** («Добавить»).
 3. Панель сразу перечитает индексы (без перезапуска и правки окружения): в списке плагинов появится **Rust Admin**
-   с описанием и версией `1.1.0`, в колонке «Source» — `raw.githubusercontent.com`.
-4. Нажмите **Install** («Установить»). Панель скачает `dist/plugins/rust-admin-1.1.0.catpkg.zip` с GitHub, сверит
+   с описанием и версией `1.1.1`, в колонке «Source» — `raw.githubusercontent.com`.
+4. Нажмите **Install** («Установить»). Панель скачает `dist/plugins/rust-admin-1.1.1.catpkg.zip` с GitHub, сверит
    SHA-256 с индексом, распакует пакет и подключит плагин к реестру. Код остаётся неактивным, пока администратор не
    примет предупреждение о безопасности и не включит плагин.
 
@@ -172,7 +172,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 ### Способ 3. Ручная установка пакета
 
-Скачайте `rust-admin-1.1.0.catpkg.zip` из каталога `dist/plugins/` репозитория (или из GitHub Releases) и загрузите
+Скачайте `rust-admin-1.1.1.catpkg.zip` из каталога `dist/plugins/` репозитория (или из GitHub Releases) и загрузите
 его в панели как пакет плагина.
 
 ### Как обновляется индекс
@@ -191,7 +191,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 ## Установка и первое включение
 
-1. Установите плагин через встроенный маркетплейс (см. [Установка через маркетплейс Catalyst](#установка-через-маркетплейс-catalyst)) или загрузите пакет `rust-admin-1.1.0.catpkg.zip` вручную.
+1. Установите плагин через встроенный маркетплейс (см. [Установка через маркетплейс Catalyst](#установка-через-маркетплейс-catalyst)) или загрузите пакет `rust-admin-1.1.1.catpkg.zip` вручную.
 2. Включите плагин **Rust Admin** на уровне панели.
 3. Откройте страницу нужного Rust-сервера → вкладка **«Rust Admin»**.
 4. Вкладка работает по принципу **явного согласия**: пока Rust Admin не включён для сервера, плагин не отправляет
@@ -334,6 +334,9 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 - Сопоставление строго по **названию и автору**: нормализованное имя ресурса (без учёта регистра, пробелов и знаков)
   должно совпасть с названием или именем файла плагина, а имя автора ресурса — с автором из `oxide.plugins`. Если
   плагин не найден или автор не совпал, у него **ничего не показывается** — ни ссылки, ни бейджа.
+- Строка `oxide.plugins` разбирается в реальном формате uMod 2.x — `01 "Admin Radar" (5.4.3) by nivex (1.22s / 2 MB) - AdminRadar.cs`:
+  блок статистики `(<время>s / <память>)` не попадает в имя автора и не ломает сопоставление. Если в строке указано
+  несколько авторов (`A/B/C`, `A & B`, `A, B`, `Developed by X`), совпадением считается любой из них.
 - Нужен **API-ключ oxidemod.com**: поле `oxidemodApiKey` в настройках плагина Catalyst (тип `password`) или переменная
   окружения `OXIDEMOD_API_KEY`. Ключ получить в аккаунте oxidemod.com (<https://oxidemod.com/account/api-keys>);
   используется только бэкендом и никогда не возвращается в API и интерфейс. Без ключа кнопка проверки неактивна, а в
@@ -704,6 +707,18 @@ npm run package
 ---
 
 ## Журнал изменений
+
+### 1.1.1
+
+- **Исправлено: oxidemod.com не находил ни одного плагина (1.1.0).** Настоящий вывод `oxide.plugins` в uMod 2.x содержит
+  блок статистики после автора: `01 "Admin Radar" (5.4.3) by nivex (1.22s / 2 MB) - AdminRadar.cs`. Парсер не распознавал
+  `/ 2 MB`, и в поле автора попадало `nivex (1.22s / 2 MB)` — из-за этого не совпадал автор, и поиск на oxidemod.com не
+  давал ссылок и обновлений ни для одного плагина. Теперь блок статистики отбрасывается, а время инициализации
+  по-прежнему показывается.
+- В имени автора из `oxide.plugins` поддерживаются списки и приписки: `A/B/C`, `A & B`, `A, B`, `RustPlugin.ru - Developed by X` —
+  совпадением считается любой из указанных авторов.
+- Снимки oxidemod.com помечаются версией сопоставления: снимок, сохранённый версией 1.1.0, после обновления считается
+  устаревшим и автоматически перепроверяется при первом открытии раздела (нажимать кнопку вручную не нужно).
 
 ### 1.1.0
 
