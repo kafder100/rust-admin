@@ -157,6 +157,37 @@ export interface RustOxidePermissions {
   raw?: string | null;
 }
 
+export interface RustOxideUpdateEntry {
+  /** Ключ сопоставления с установленным плагином (oxidePluginKey). */
+  key: string;
+  pluginName: string;
+  pluginTitle: string;
+  pluginAuthor: string;
+  resourceId: string;
+  slug: string;
+  /** Название ресурса на oxidemod.com. */
+  name: string;
+  /** Автор ресурса на oxidemod.com. */
+  author: string;
+  /** Последняя опубликованная версия на oxidemod.com. */
+  latestVersion: string | null;
+  updatedAt: string | null;
+  publishedAt: string | null;
+  /** Страница плагина: https://oxidemod.com/resources/<slug>. */
+  url: string;
+}
+
+export interface RustOxideUpdates {
+  /** Задан ли API-ключ oxidemod.com (oxidemodApiKey). */
+  configured: boolean;
+  checkedAt: string | null;
+  stale: boolean;
+  running: boolean;
+  error: string | null;
+  /** Только найденные на oxidemod.com плагины; отсутствующих здесь — не показываем. */
+  entries: RustOxideUpdateEntry[];
+}
+
 export interface RustAction {
   id?: string;
   _id?: string;
@@ -439,6 +470,83 @@ export async function oxideGroup(serverId: string, op: 'add' | 'remove', name: s
 
 export async function oxideUserGroup(serverId: string, payload: { op: 'add' | 'remove'; userId: string; group: string }): Promise<RustSendResult> {
   return send(api.post(`${sid(serverId)}/oxide/usergroup`, payload));
+}
+
+// ── oxidemod.com: plugin pages & update availability ───────────────────────
+
+/** Ключ сопоставления плагина с записью кэша oxidemod.com (та же формула, что на бэкенде). */
+export function oxidePluginKey(name: string, author: string): string {
+  const norm = (v: string) =>
+    String(v ?? '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, '');
+  return `${norm(name)}|${norm(author)}`;
+}
+
+/** Сравнение версий: "2.5.10" > "2.5.9"; > 0 — a новее b. Пре-релиз ("1.0.0-beta") старше релиза. */
+export function compareVersions(a: string, b: string): number {
+  const parse = (value: string) => {
+    const clean = String(value ?? '')
+      .trim()
+      .replace(/^v/i, '');
+    const [beforeBuild] = clean.split('+');
+    const [core, ...preParts] = beforeBuild.split('-');
+    const nums = (core || '')
+      .split(/[._ ]+/)
+      .filter(Boolean)
+      .map((part) => {
+        const m = part.match(/^(\d+)/);
+        return m ? Number.parseInt(m[1], 10) : 0;
+      });
+    return { nums, pre: preParts.join('-').toLowerCase() };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  const len = Math.max(pa.nums.length, pb.nums.length);
+  for (let i = 0; i < len; i += 1) {
+    const x = pa.nums[i] ?? 0;
+    const y = pb.nums[i] ?? 0;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  if (pa.pre === pb.pre) return 0;
+  if (!pa.pre) return 1;
+  if (!pb.pre) return -1;
+  return pa.pre > pb.pre ? 1 : -1;
+}
+
+/** Доступно ли обновление: версия на oxidemod.com строго новее установленной. */
+export function isOxideUpdateAvailable(
+  remoteVersion: string | null | undefined,
+  installedVersion: string | null | undefined,
+): boolean {
+  const remote = String(remoteVersion ?? '').trim();
+  const installed = String(installedVersion ?? '').trim();
+  if (!remote || !installed || !/\d/.test(remote) || !/\d/.test(installed)) return false;
+  return compareVersions(remote, installed) > 0;
+}
+
+function toOxideUpdates(res: any): RustOxideUpdates {
+  return {
+    configured: Boolean(res?.configured),
+    checkedAt: res?.checkedAt ?? null,
+    stale: Boolean(res?.stale),
+    running: Boolean(res?.running),
+    error: res?.error ?? null,
+    entries: Array.isArray(res?.entries) ? res.entries : [],
+  };
+}
+
+/** Сохранённые результаты проверки oxidemod.com (старше 24 ч — бэкенд сам запускает обновление). */
+export async function fetchOxideUpdates(serverId: string): Promise<RustOxideUpdates> {
+  const res: any = await unwrap<any>(api.get(`${sid(serverId)}/oxide/updates`));
+  return toOxideUpdates(res);
+}
+
+/** Общая кнопка «Проверить обновления»: запускает проверку всех плагинов сервера. */
+export async function checkOxideUpdates(serverId: string): Promise<RustOxideUpdates> {
+  const res: any = await unwrap<any>(api.post(`${sid(serverId)}/oxide/check-updates`, {}));
+  return toOxideUpdates(res);
 }
 
 // ── Audit log ──────────────────────────────────────────────────────────────

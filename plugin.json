@@ -1,6 +1,6 @@
 {
   "name": "rust-admin",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "displayName": "Rust Admin — панель администрирования Rust-серверов",
   "description": "Администрирование Rust-серверов через WebRCON: живая консоль и чат, игроки (кик, бан, мут), сохранение и перезапуск, время и погода, множители, плагины и права Oxide/uMod и журнал действий.",
   "author": "Rust Admin",
@@ -38,6 +38,11 @@
       "type": "number",
       "default": 180,
       "description": "Через сколько секунд без обращений к вкладке закрывать фоновое WebRCON-соединение (0 — никогда; иначе не менее 60)"
+    },
+    "oxidemodApiKey": {
+      "type": "password",
+      "default": "",
+      "description": "API-ключ oxidemod.com (Bearer) для ссылок на страницы плагинов и проверки обновлений. Получить: oxidemod.com/account/api-keys. Пусто — проверка отключена"
     }
   },
   "events": {

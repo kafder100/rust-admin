@@ -42,6 +42,13 @@ import { resolveRconTarget, sourceLabel } from './detect.js';
 import { createRconManager, probeRcon } from './rcon.js';
 import { createIdleTracker } from './idle.js';
 import {
+  OXIDEMOD_REFRESH_MS,
+  buildUpdateEntry,
+  createOxideClient,
+  findMatchingResource,
+  oxidePluginKey,
+} from './oxidemod.js';
+import {
   MAX_AUDIT_PER_SERVER,
   actionsToCsv,
   applyActionFilters,
@@ -70,6 +77,8 @@ let active = false;
 const cfgCache = new Map();
 /** serverId -> { lines: Array<{ts,line}>, timer: Timeout|null } */
 const consoleBatches = new Map();
+/** serverId -> { cancelled: boolean } — running oxidemod.com refresh jobs. */
+const oxideJobs = new Map();
 
 function getUserId(ctx, request) {
   try {
@@ -184,6 +193,222 @@ function noteActivity(serverId) {
   } catch {
     /* never break a request because of the tracker */
   }
+}
+
+// ── oxidemod.com updates cache & refresh job ───────────────────────────────
+
+/** API key from manifest config (`oxidemodApiKey`) or the OXIDEMOD_API_KEY env var. */
+function getOxidemodApiKey(ctx = liveCtx) {
+  let raw = null;
+  try {
+    raw = ctx?.getConfig?.('oxidemodApiKey');
+  } catch {
+    raw = null;
+  }
+  if (raw === undefined || raw === null || raw === '') {
+    raw = (typeof process !== 'undefined' && process.env && process.env.OXIDEMOD_API_KEY) || '';
+  }
+  return String(raw ?? '').trim().replace(/^Bearer\s+/i, '');
+}
+
+async function readOxideCache(ctx, serverId) {
+  try {
+    const doc = await ctx.collection('rust_oxidemod').findOne({ serverId });
+    if (doc && typeof doc === 'object') {
+      return {
+        checkedAt: typeof doc.checkedAt === 'string' ? doc.checkedAt : null,
+        entries: doc.entries && typeof doc.entries === 'object' && !Array.isArray(doc.entries) ? doc.entries : {},
+        lastError: typeof doc.lastError === 'string' ? doc.lastError : null,
+        cooldownUntil: typeof doc.cooldownUntil === 'string' ? doc.cooldownUntil : null,
+      };
+    }
+  } catch (err) {
+    ctx?.logger?.debug?.({ err: err?.message, serverId }, 'Rust Admin: oxide updates cache read failed');
+  }
+  return { checkedAt: null, entries: {}, lastError: null, cooldownUntil: null };
+}
+
+async function writeOxideCache(ctx, serverId, patch) {
+  const col = ctx.collection('rust_oxidemod');
+  const now = new Date().toISOString();
+  const existing = await col.findOne({ serverId }).catch(() => null);
+  if (existing) {
+    await col.update({ serverId }, { $set: { ...patch, updatedAt: now } });
+  } else {
+    await col.insert({
+      serverId, checkedAt: null, entries: {}, lastError: null, cooldownUntil: null, ...patch, updatedAt: now,
+    });
+  }
+}
+
+function oxideCacheStale(cache, nowMs = Date.now()) {
+  if (!cache?.checkedAt) return true;
+  const t = Date.parse(cache.checkedAt);
+  return !Number.isFinite(t) || nowMs - t >= OXIDEMOD_REFRESH_MS;
+}
+
+/** Safe client view of the stored oxidemod.com results (no API key inside). */
+function oxideUpdatesView(cache, { configured, running }) {
+  const entries = [];
+  for (const [key, e] of Object.entries(cache?.entries ?? {})) {
+    if (!e || typeof e !== 'object' || !e.resourceId || !e.url) continue;
+    entries.push({
+      key,
+      pluginName: e.pluginName ?? '',
+      pluginTitle: e.pluginTitle ?? '',
+      pluginAuthor: e.pluginAuthor ?? '',
+      resourceId: e.resourceId,
+      slug: e.slug ?? '',
+      name: e.name ?? '',
+      author: e.author ?? '',
+      latestVersion: e.latestVersion ?? null,
+      updatedAt: e.updatedAt ?? null,
+      publishedAt: e.publishedAt ?? null,
+      url: e.url,
+    });
+  }
+  entries.sort((a, b) => String(a.pluginName).localeCompare(String(b.pluginName)));
+  return {
+    success: true,
+    configured,
+    checkedAt: cache?.checkedAt ?? null,
+    stale: oxideCacheStale(cache),
+    running,
+    error: cache?.lastError ?? null,
+    entries,
+  };
+}
+
+/**
+ * Refresh oxidemod.com data for one server:
+ *   1. read the installed plugin list (`oxide.plugins`);
+ *   2. re-check already matched resources in batches by id;
+ *   3. text-search the catalogue for the remaining plugins (name + author match).
+ * Paced by createOxideClient (60 req/min). A fatal error (bad key / 429)
+ * aborts the run and keeps the previous snapshot.
+ */
+async function runOxideRefresh(ctx, serverId, job) {
+  const apiKey = getOxidemodApiKey(ctx);
+  if (!apiKey) {
+    await writeOxideCache(ctx, serverId, { lastError: 'не задан API-ключ oxidemod.com (oxidemodApiKey)' });
+    return;
+  }
+  const cache = await readOxideCache(ctx, serverId);
+  let plugins = [];
+  try {
+    const server = await loadServer(ctx, serverId);
+    const settings = await getSettings(ctx, serverId);
+    if (!settings.enabled) return;
+    const { output } = await sendRcon(ctx, server, settings, 'oxide.plugins', { timeoutMs: 12_000 });
+    const parsed = parseOxidePluginsResponse(output);
+    if (!parsed.oxide) {
+      // Vanilla server: nothing to look up; remember the attempt.
+      await writeOxideCache(ctx, serverId, { checkedAt: new Date().toISOString(), entries: {}, lastError: null, cooldownUntil: null });
+      return;
+    }
+    plugins = parsed.plugins;
+  } catch (err) {
+    await writeOxideCache(ctx, serverId, { lastError: `не удалось получить список плагинов: ${err?.message || err}` });
+    return;
+  }
+  if (job.cancelled) return;
+
+  const client = createOxideClient({ apiKey });
+  /** resourceId -> [plugins] for entries already matched on previous runs */
+  const cachedById = new Map();
+  for (const p of plugins) {
+    const entry = cache.entries?.[oxidePluginKey(p.name, p.author)];
+    if (!entry?.resourceId) continue;
+    if (!cachedById.has(entry.resourceId)) cachedById.set(entry.resourceId, []);
+    cachedById.get(entry.resourceId).push(p);
+  }
+  const matched = new Map(); // key -> entry
+  if (cachedById.size > 0) {
+    const batch = await client.getResourcesByIds([...cachedById.keys()]);
+    if (job.cancelled) return;
+    if (!batch.ok) {
+      await writeOxideCache(ctx, serverId, {
+        lastError: batch.error || 'ошибка запроса к oxidemod.com',
+        cooldownUntil: new Date(Date.now() + (batch.retryAfterSec || 300) * 1000).toISOString(),
+      });
+      return;
+    }
+    const byId = new Map((batch.resources ?? []).map((r) => [String(r?.id ?? ''), r]));
+    for (const [resourceId, plist] of cachedById) {
+      const res = byId.get(resourceId);
+      if (!res) continue; // removed or hidden -> search again below
+      for (const p of plist) {
+        const match = findMatchingResource([res], p);
+        if (match) matched.set(oxidePluginKey(p.name, p.author), buildUpdateEntry(p, match));
+      }
+    }
+  }
+
+  let failures = 0;
+  for (const p of plugins) {
+    if (job.cancelled) return;
+    const key = oxidePluginKey(p.name, p.author);
+    if (matched.has(key)) continue;
+    const query = String(p.title || p.name || '').trim().slice(0, 64);
+    if (!query) continue;
+    const res = await client.searchPlugins(query);
+    if (job.cancelled) return;
+    if (!res.ok) {
+      failures += 1;
+      if (res.fatal) {
+        await writeOxideCache(ctx, serverId, {
+          lastError: res.error || 'ошибка запроса к oxidemod.com',
+          cooldownUntil: new Date(Date.now() + (res.retryAfterSec || 300) * 1000).toISOString(),
+        });
+        return;
+      }
+      continue; // transient error for this plugin only
+    }
+    const match = findMatchingResource(res.resources ?? [], p);
+    if (match) matched.set(key, buildUpdateEntry(p, match));
+    // No match -> the plugin is simply absent from the results (no oxidemod extras).
+  }
+
+  // Successful run: keep only plugins that are currently installed; store the snapshot.
+  const entries = {};
+  for (const p of plugins) {
+    const key = oxidePluginKey(p.name, p.author);
+    if (matched.has(key)) entries[key] = matched.get(key);
+  }
+  await writeOxideCache(ctx, serverId, {
+    checkedAt: new Date().toISOString(),
+    entries,
+    lastError: failures > 0 ? `не все плагины проверены: ошибок запросов — ${failures}` : null,
+    cooldownUntil: null,
+  });
+}
+
+/** Start a background refresh for a server unless one is already running. */
+function startOxideRefresh(ctx, serverId) {
+  if (oxideJobs.has(serverId)) return false;
+  const job = { cancelled: false };
+  oxideJobs.set(serverId, job);
+  (async () => {
+    try {
+      await runOxideRefresh(ctx, serverId, job);
+    } catch (err) {
+      ctx.logger?.warn?.({ err: err?.message, serverId }, 'Rust Admin: oxidemod.com refresh failed');
+      try {
+        await writeOxideCache(ctx, serverId, { lastError: err?.message || 'ошибка проверки обновлений' });
+      } catch { /* ignore */ }
+    } finally {
+      if (oxideJobs.get(serverId) === job) oxideJobs.delete(serverId);
+      try {
+        notifyChanged(ctx, serverId, ['oxide']);
+      } catch { /* ignore */ }
+    }
+  })();
+  return true;
+}
+
+function cancelOxideJobs() {
+  for (const job of oxideJobs.values()) job.cancelled = true;
+  oxideJobs.clear();
 }
 
 function ensureManager() {
@@ -1581,6 +1806,54 @@ const plugin = {
       }),
     });
 
+    // ── oxidemod.com: plugin pages & update availability ───────────────────
+
+    // Cached results of the oxidemod.com lookup. When the snapshot is older
+    // than 24 h (or never taken) and an API key is configured, a background
+    // refresh starts; opening the tab otherwise only reads the saved cache.
+    ctx.registerRoute({
+      method: 'GET',
+      url: '/servers/:id/oxide/updates',
+      preHandler: requireRead(),
+      handler: wrap(async (request) => {
+        const server = await loadServer(ctx, request.params.id);
+        const settings = await getSettings(ctx, server.id);
+        const configured = Boolean(getOxidemodApiKey(ctx));
+        const cache = await readOxideCache(ctx, server.id);
+        if (configured && settings.enabled && !oxideJobs.has(server.id)) {
+          const nowMs = Date.now();
+          const cooling = Boolean(cache.cooldownUntil && Date.parse(cache.cooldownUntil) > nowMs);
+          if (oxideCacheStale(cache, nowMs) && !cooling) startOxideRefresh(ctx, server.id);
+        }
+        return oxideUpdatesView(cache, { configured, running: oxideJobs.has(server.id) });
+      }),
+    });
+
+    // Common "check updates" button: refreshes all plugins of the server at once.
+    ctx.registerRoute({
+      method: 'POST',
+      url: '/servers/:id/oxide/check-updates',
+      preHandler: requireRead(),
+      handler: wrap(async (request, reply) => {
+        const server = await loadServer(ctx, request.params.id);
+        const settings = await getSettings(ctx, server.id);
+        if (!requireServerEnabled(settings, reply)) return;
+        if (!getOxidemodApiKey(ctx)) {
+          return reply.status(400).send({
+            success: false,
+            error: 'не задан API-ключ oxidemod.com — укажите его в настройках плагина (oxidemodApiKey)',
+          });
+        }
+        if (!oxideJobs.has(server.id)) {
+          const cache = await readOxideCache(ctx, server.id);
+          if (cache.cooldownUntil) await writeOxideCache(ctx, server.id, { cooldownUntil: null });
+          startOxideRefresh(ctx, server.id);
+        }
+        const fresh = await readOxideCache(ctx, server.id);
+        return oxideUpdatesView(fresh, { configured: true, running: oxideJobs.has(server.id) });
+      }),
+    });
+
     // ── Audit log ──────────────────────────────────────────────────────────
 
     // GET /servers/:id/actions?user=&action=&search=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=&pageSize=
@@ -1649,6 +1922,7 @@ const plugin = {
   async onDisable(ctx) {
     active = false;
     try {
+      cancelOxideJobs();
       flushAllConsoleBatches(liveCtx, { drop: true });
       idleTracker?.stop();
       manager?.disconnectAll();
@@ -1661,6 +1935,7 @@ const plugin = {
   async onUnload(ctx) {
     active = false;
     try {
+      cancelOxideJobs();
       flushAllConsoleBatches(liveCtx, { drop: true });
       idleTracker?.stop();
       idleTracker = null;

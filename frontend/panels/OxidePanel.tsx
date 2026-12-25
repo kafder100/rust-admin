@@ -3,12 +3,12 @@
  * выгрузка), группы и права (выдача/отзыв, группы пользователей).
  * На серверах без Oxide/uMod раздел показывает недоступность функций.
  */
-import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, KeyRound, Puzzle, RefreshCw, Shield, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ExternalLink, KeyRound, Puzzle, RefreshCw, Shield, Users } from 'lucide-react';
 import * as api from '../api';
-import type { RustOxidePlugin } from '../api';
+import type { RustOxidePlugin, RustOxideUpdates } from '../api';
 import { Badge, Button, Card, CardTitle, Input, Select, SelectItem, Skeleton, Spinner } from '../ui';
-import { errMsg } from '../format';
+import { errMsg, formatDateTime, timeAgo } from '../format';
 
 interface Notice {
   tone: 'ok' | 'err';
@@ -40,6 +40,9 @@ export function OxidePanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [updates, setUpdates] = useState<RustOxideUpdates | null>(null);
+  const [updatesError, setUpdatesError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const [pluginFile, setPluginFile] = useState('');
   const [permOp, setPermOp] = useState<'grant' | 'revoke'>('grant');
@@ -106,6 +109,60 @@ export function OxidePanel({
     setNotice(null);
     setError(null);
   }, [serverId]);
+
+  // ── oxidemod.com: сохранённые результаты проверки обновлений ──────────────
+  const loadUpdates = useCallback(async () => {
+    if (available === false) return;
+    try {
+      const st = await api.fetchOxideUpdates(serverId);
+      setUpdates(st);
+      setUpdatesError(null);
+    } catch (e) {
+      setUpdatesError(errMsg(e, 'Не удалось получить данные oxidemod.com'));
+    }
+  }, [serverId, available]);
+
+  // При открытии панели и по событию changed читаем кэш бэкенда (без проверки
+  // на каждый вход: бэкенд сам обновляет снимок не чаще раза в 24 часа).
+  useEffect(() => {
+    if (available === false) return;
+    void loadUpdates();
+  }, [available, refreshKey, loadUpdates]);
+
+  // Пока идёт фоновая проверка oxidemod.com — опрашиваем её состояние.
+  useEffect(() => {
+    if (!updates?.running) return;
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void loadUpdates();
+    }, 2500);
+    return () => clearInterval(id);
+  }, [updates?.running, loadUpdates]);
+
+  useEffect(() => {
+    setUpdates(null);
+    setUpdatesError(null);
+    setChecking(false);
+  }, [serverId]);
+
+  const checkUpdates = async () => {
+    setChecking(true);
+    setUpdatesError(null);
+    try {
+      const st = await api.checkOxideUpdates(serverId);
+      setUpdates(st);
+    } catch (e) {
+      setUpdatesError(errMsg(e, 'Не удалось запустить проверку обновлений'));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const updateByKey = useMemo(() => {
+    const map = new Map<string, api.RustOxideUpdateEntry>();
+    for (const e of updates?.entries ?? []) map.set(e.key, e);
+    return map;
+  }, [updates]);
 
   const run = async (
     key: string,
@@ -301,6 +358,56 @@ export function OxidePanel({
             <Puzzle className="h-4 w-4" /> Плагины Oxide ({plugins.length})
           </span>
         </CardTitle>
+        <div className="mb-3 rounded-md border border-border bg-black/20 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs text-muted-foreground">
+              {updatesError ? (
+                <span className="text-amber-300">{updatesError}</span>
+              ) : !updates ? (
+                'Загрузка данных oxidemod.com…'
+              ) : !updates.configured ? (
+                <>
+                  Ссылки на oxidemod.com и проверка обновлений отключены: укажите API-ключ{' '}
+                  <span className="font-mono">oxidemodApiKey</span> в настройках плагина (получить:{' '}
+                  <a
+                    href="https://oxidemod.com/account/api-keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-foreground"
+                  >
+                    oxidemod.com/account/api-keys
+                  </a>
+                  ).
+                </>
+              ) : updates.running || checking ? (
+                'Проверка обновлений на oxidemod.com…'
+              ) : updates.checkedAt ? (
+                <>
+                  Обновления oxidemod.com: проверено {formatDateTime(updates.checkedAt)} ({timeAgo(updates.checkedAt)})
+                  {updates.error ? <span className="text-amber-300"> · {updates.error}</span> : null}
+                </>
+              ) : updates.error ? (
+                <span className="text-amber-300">{updates.error}</span>
+              ) : (
+                'Обновления oxidemod.com ещё не проверялись'
+              )}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void checkUpdates()}
+              disabled={!updates?.configured || updates?.running || checking}
+              title="Одна общая проверка обновлений всех плагинов на oxidemod.com (автоматически — не чаще раза в сутки)"
+            >
+              {updates?.running || checking ? <Spinner /> : <RefreshCw className="h-3.5 w-3.5" />} Проверить обновления
+            </Button>
+          </div>
+          <p className="mt-1.5 text-[11px] text-muted-foreground">
+            Плагины сверяются с каталогом oxidemod.com по названию и автору: для найденных показываются ссылка на страницу
+            и доступность обновления, остальные не отмечаются. Результаты сохраняются; автоматическая проверка — не чаще
+            раза в 24 часа.
+          </p>
+        </div>
         <div className="flex flex-col sm:flex-row gap-2 mb-3">
           <Input
             placeholder="Загрузить плагин из файла: имя без .cs (например, Kits)"
@@ -336,12 +443,40 @@ export function OxidePanel({
                 </tr>
               </thead>
               <tbody>
-                {plugins.map((p) => (
+                {plugins.map((p) => {
+                  const upd = updateByKey.get(api.oxidePluginKey(p.name, p.author));
+                  const hasUpdate = upd ? api.isOxideUpdateAvailable(upd.latestVersion, p.version) : false;
+                  return (
                   <tr key={`${p.index}-${p.file}`} className="border-t border-border align-top">
                     <td className="px-3 py-2">
                       <div className="font-medium">{p.name}</div>
                       {p.title && p.title !== p.name ? (
                         <div className="text-[11px] text-muted-foreground">{p.title}</div>
+                      ) : null}
+                      {upd ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <a
+                            href={upd.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-sky-300 hover:underline"
+                            title={`Страница плагина на oxidemod.com: ${upd.name} — ${upd.author}`}
+                          >
+                            <ExternalLink className="h-3 w-3" /> oxidemod.com
+                          </a>
+                          {hasUpdate ? (
+                            <Badge
+                              tone="amber"
+                              title={`Установлена версия ${p.version || '—'}, на oxidemod.com — ${upd.latestVersion}`}
+                            >
+                              доступно обновление: {upd.latestVersion}
+                            </Badge>
+                          ) : upd.latestVersion && p.version ? (
+                            <Badge tone="green" title={`На oxidemod.com та же версия (${upd.latestVersion})`}>
+                              актуально
+                            </Badge>
+                          ) : null}
+                        </div>
                       ) : null}
                     </td>
                     <td className="px-3 py-2 hidden sm:table-cell font-mono text-xs">{p.version || '—'}</td>
@@ -373,7 +508,8 @@ export function OxidePanel({
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

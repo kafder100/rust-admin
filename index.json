@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25T22:10:00Z",
+  "updatedAt": "2026-12-25T22:46:38Z",
   "plugins": [
     {
       "name": "rust-admin",
       "displayName": "Rust Admin",
       "description": "Администрирование Rust-серверов через WebRCON: живая консоль и чат, игроки (кик, бан, мут), сохранение и перезапуск, время и погода, множители, плагины и права Oxide/uMod и журнал действий.",
       "author": "Rust Admin",
-      "version": "1.0.5",
-      "downloadUrl": "https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.0.5.catpkg.zip",
+      "version": "1.1.0",
+      "downloadUrl": "https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.1.0.catpkg.zip",
       "homepage": "https://github.com/kafder100/rust-admin",
       "tags": [
         "rust",
@@ -19,7 +19,7 @@
         "admin",
         "server-management"
       ],
-      "sha256": "f325c4a0492438889b18aab38cb97da3cbf825720367991013b42a7c8fecce8b"
+      "sha256": "044870bdf6de7f19082ffbe6e4b9843964fa7b65050882bac06b19b5597bec5b"
     }
   ]
 }
