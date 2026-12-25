@@ -5,7 +5,7 @@
 
 import { createFrontendPlugin } from '@catalyst/plugin-sdk/frontend';
 import type { FrontendTabConfig } from '@catalyst/plugin-sdk/frontend';
-import { RustAdminTab } from './components';
+import { RustAdminTabMount } from './mount';
 
 // `templateFilter` is understood by Catalyst hosts that support per-template
 // tab filtering (the same field cs16-admin uses). Older SDK typings omit it,
@@ -18,7 +18,10 @@ const rustAdminTab: FilteredTabConfig = {
   id: 'rust-admin',
   label: 'Rust Admin',
   icon: 'Crosshair',
-  component: RustAdminTab,
+  // RustAdminTabMount (mount.tsx) рендерит только пустой контейнер и монтирует
+  // RustAdminTab в собственный React-root плагина — так вкладка работает и
+  // когда runtime-бандл рендерится React'ом панели (другая копия React).
+  component: RustAdminTabMount,
   location: 'server',
   order: 20,
   requiredPermissions: ['server.read'],
@@ -32,7 +35,7 @@ const rustAdminTab: FilteredTabConfig = {
 export default createFrontendPlugin({
   manifest: {
     name: 'rust-admin',
-    version: '1.0.0',
+    version: '1.0.1',
     displayName: 'Rust Admin — панель администрирования Rust-серверов',
     description:
       'Администрирование Rust-серверов через WebRCON: живая консоль и чат, игроки, баны, время и погода, множители, Oxide/uMod, журнал и задачи по расписанию',
