@@ -15,16 +15,57 @@ export const DEFAULT_RCON_PORT = 28016;
 
 const IDENTITY_RE = /^[A-Za-z0-9_-]{1,48}$/;
 
-/** Upper-case environment map; non-string values are stringified. */
+// Known env names first; the predicate scan below covers custom eggs.
+const PASSWORD_ENV_KEYS = [
+  'RCON_PASS', 'RCON_PASSWORD', 'RCONPASS', 'RCON_PASSWD', 'RCON_SECRET',
+  'WEBRCON_PASS', 'WEBRCON_PASSWORD', 'RCON_PASS_WORD',
+];
+const PORT_ENV_KEYS = ['RCON_PORT', 'RCONPORT', 'RCON_PORT_NUMBER', 'WEBRCON_PORT'];
+const HOST_ENV_KEYS = ['RCON_HOST', 'RCON_IP', 'RCON_ADDRESS', 'WEBRCON_HOST'];
+const PASSWORD_KEY_RE = /(PASS|PWD)/i;
+const PORT_KEY_RE = /PORT/i;
+const HOST_KEY_RE = /(HOST|ADDR|IP$|_IP|IP_)/i;
+// Keys that mention RCON + PASSWORD but are not the password itself.
+const NOT_A_SECRET_KEY_RE = /(PORT|HOST|ENABLE|DISABLED?|URL|PATH|FILE|ARGS|FLAGS|LENGTH|MIN|MAX)/i;
+
+/** Upper-case environment map; non-string values are stringified. Accepts a JSON string too. */
 export function normalizeEnv(env) {
+  let source = env;
+  if (typeof source === 'string') {
+    try {
+      source = JSON.parse(source);
+    } catch {
+      source = null;
+    }
+  }
   const out = {};
-  if (!env || typeof env !== 'object') return out;
-  for (const [key, value] of Object.entries(env)) {
-    if (value === undefined || value === null) continue;
-    out[String(key).toUpperCase()] = String(value);
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return out;
+  for (const [key, value] of Object.entries(source)) {
+    if (value === undefined || value === null || typeof value === 'object') continue;
+    const name = String(key).trim().toUpperCase();
+    if (name) out[name] = String(value);
   }
   return out;
 }
+
+/** First non-empty value from the known keys, then from keys matching the predicate. */
+function findEnvValue(envMap, keys, predicate = null) {
+  for (const key of keys) {
+    const v = envMap[key];
+    if (typeof v === 'string' && v.trim() !== '') return v;
+  }
+  if (predicate) {
+    for (const [key, value] of Object.entries(envMap)) {
+      if (key === 'TEMPLATE_IMAGE' || key === 'CATALYST_NETWORK_IP') continue;
+      if (predicate(key) && typeof value === 'string' && value.trim() !== '') return value;
+    }
+  }
+  return '';
+}
+
+const isPasswordKey = (key) => /RCON/i.test(key) && PASSWORD_KEY_RE.test(key) && !NOT_A_SECRET_KEY_RE.test(key);
+const isPortKey = (key) => /RCON/i.test(key) && PORT_KEY_RE.test(key) && !/HOST|PATH|FILE|PROTO/i.test(key);
+const isHostKey = (key) => /RCON/i.test(key) && HOST_KEY_RE.test(key) && !/PORT|PASS/i.test(key);
 
 /** Replace Pterodactyl-style {{VAR}} placeholders with environment values. */
 export function substituteVars(text, env) {
@@ -79,8 +120,32 @@ export function tokenizeCommand(text) {
 }
 
 /**
+ * Strip shell/JSON quoting from a startup parameter value.
+ *
+ * Some eggs pass values as escaped quotes (`+rcon.password \"{{RCON_PASS}}\"`
+ * in the Rust DepotDownloader egg); after substitution the token still carries
+ * the quote characters (`"secret"`), which must not become part of the value.
+ */
+const QUOTE_WRAPPERS = ['\\\\"', "\\\\'", '\\"', "\\'", '"', "'"];
+export function unquoteStartupValue(value) {
+  let v = String(value ?? '').trim();
+  for (let pass = 0; pass < 4; pass += 1) {
+    let changed = false;
+    for (const q of QUOTE_WRAPPERS) {
+      if (v.length >= q.length * 2 && v.startsWith(q) && v.endsWith(q)) {
+        v = v.slice(q.length, v.length - q.length).trim();
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return v;
+}
+
+/**
  * Extract `+key value` startup parameters (lower-cased keys). Handles quoted
- * values, {{VAR}} placeholders and repeated keys (last one wins).
+ * values, {{VAR}} placeholders and repeated keys (last one wins). Values are
+ * unquoted so `\"secret\"`, `"secret"` and `secret` all yield `secret`.
  */
 export function extractStartupParams(startupCommand, env) {
   const params = {};
@@ -94,7 +159,7 @@ export function extractStartupParams(startupCommand, env) {
       params[key] = '';
       continue;
     }
-    params[key] = next;
+    params[key] = unquoteStartupValue(next);
     i += 1;
   }
   return params;
@@ -113,16 +178,6 @@ export function parsePort(value) {
   const n = Number(String(value).trim());
   if (!Number.isInteger(n) || n < 1 || n > 65535) return null;
   return n;
-}
-
-function firstEnv(envMap, keys, { trim = true } = {}) {
-  for (const key of keys) {
-    const raw = envMap[key];
-    if (raw === undefined || raw === null) continue;
-    const value = trim ? String(raw).trim() : String(raw);
-    if (value !== '') return value;
-  }
-  return '';
 }
 
 /**
@@ -188,11 +243,14 @@ export function parseCfgRcon(text) {
 export function resolveRconStatic(server, settings = {}) {
   const env = normalizeEnv(server?.environment);
   const startup = extractStartupParams(server?.startupCommand, env);
+  // Names (never values) of RCON-related env variables, for the transport card.
+  const envKeys = Object.keys(env).filter((k) => /RCON/i.test(k)).sort().slice(0, 24);
 
   // Port: manual > +rcon.port > RCON_PORT > default 28016.
   const manualPort = parsePort(settings.rconPort);
   const startupPort = parsePort(cleanPlaceholder(startup['rcon.port']));
-  const envPort = parsePort(firstEnv(env, ['RCON_PORT', 'RCONPORT']));
+  const envPortValue = findEnvValue(env, PORT_ENV_KEYS, isPortKey);
+  const envPort = parsePort(envPortValue);
   let port = DEFAULT_RCON_PORT;
   let portSource = 'default';
   let portExplicit = false;
@@ -213,7 +271,8 @@ export function resolveRconStatic(server, settings = {}) {
   // Password source: manual > startup command > environment.
   const manualPassword = typeof settings.rconPassword === 'string' ? settings.rconPassword : '';
   const startupPassword = cleanPlaceholder(startup['rcon.password']);
-  const envPassword = firstEnv(env, ['RCON_PASS', 'RCON_PASSWORD', 'RCONPASS'], { trim: false }).trim();
+  // Env values may be quoted by the panel's variable editor — strip wrapping quotes.
+  const envPassword = unquoteStartupValue(findEnvValue(env, PASSWORD_ENV_KEYS, isPasswordKey).trim());
   let password = '';
   let source = null;
   if (manualPassword) {
@@ -237,14 +296,15 @@ export function resolveRconStatic(server, settings = {}) {
     'server.cfg',
   ];
 
-  // Host: manual override, otherwise the server's primary allocation IP.
-  const host = String(settings.rconHost || server?.primaryIp || '').trim();
+  // Host: manual override, otherwise the server's primary allocation IP, then RCON_HOST/RCON_IP env aliases.
+  const envHost = unquoteStartupValue(findEnvValue(env, HOST_ENV_KEYS, isHostKey).trim());
+  const host = String(settings.rconHost || server?.primaryIp || envHost || '').trim();
   let hostError = null;
   const bareHost = host.replace(/^\[|\]$/g, '');
   if (!host) {
-    hostError = 'не указан адрес для RCON (задайте rconHost в настройках)';
+    hostError = 'не указан адрес для RCON: у сервера нет основного IP — задайте rconHost в настройках вкладки или переменную RCON_HOST в окружении сервера';
   } else if (bareHost === '0.0.0.0' || bareHost === '::' || bareHost === '') {
-    hostError = 'адрес сервера 0.0.0.0 недоступен для RCON — укажите rconHost в настройках';
+    hostError = 'адрес сервера 0.0.0.0 недоступен для RCON — укажите rconHost (или RCON_HOST в окружении) в настройках вкладки';
   }
 
   return {
@@ -259,6 +319,7 @@ export function resolveRconStatic(server, settings = {}) {
     cfgPaths,
     startup,
     env,
+    envKeys,
   };
 }
 
@@ -271,13 +332,24 @@ export function resolveRconStatic(server, settings = {}) {
  */
 export async function resolveRconTarget(server, settings = {}, { readFile = null } = {}) {
   const base = resolveRconStatic(server, settings);
+  const envKeys = base.envKeys ?? [];
+  const rconWeb = String(base.startup['rcon.web'] ?? '').trim().toLowerCase();
+  if (['false', '0', 'off', 'no'].includes(rconWeb)) {
+    return {
+      available: false,
+      reason: 'WebRCON отключён в команде запуска (+rcon.web false) — включите +rcon.web true и перезапустите сервер',
+      identity: base.identity,
+      envKeys,
+    };
+  }
   if (base.hostError) {
-    return { available: false, reason: base.hostError, identity: base.identity };
+    return { available: false, reason: base.hostError, identity: base.identity, envKeys };
   }
   if (base.password) {
     return {
       available: true,
       identity: base.identity,
+      envKeys,
       target: {
         host: base.host,
         port: base.port,
@@ -304,6 +376,7 @@ export async function resolveRconTarget(server, settings = {}, { readFile = null
       return {
         available: true,
         identity: base.identity,
+        envKeys,
         target: {
           host: base.host,
           port: useCfgPort ? cfg.port : base.port,
@@ -318,8 +391,12 @@ export async function resolveRconTarget(server, settings = {}, { readFile = null
 
   return {
     available: false,
-    reason: 'не найден пароль RCON (укажите его в настройках или в server.cfg)',
+    reason:
+      'не найден пароль RCON: проверены ручные настройки, команда запуска (+rcon.password), переменные окружения ' +
+      '(RCON_PASS / RCON_PASSWORD) и server.cfg. Задайте переменную RCON_PASS в переменных сервера (яйцо) или укажите ' +
+      'пароль вручную в настройках вкладки',
     identity: base.identity,
+    envKeys,
   };
 }
 

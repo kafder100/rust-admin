@@ -9,11 +9,11 @@
 самодостаточный бандл `frontend/frontend.mjs` (React и иконки встроены), все изменения фиксируются в журнале аудита.
 
 - Имя пакета: `rust-admin`
-- Версия: `1.0.1`
+- Версия: `1.0.2`
 - Лицензия: MIT (см. `LICENSE`)
 - Репозиторий: <https://github.com/kafder100/rust-admin>
 - Индекс маркетплейса: `https://raw.githubusercontent.com/kafder100/rust-admin/main/index.json`
-- Пакет: `dist/plugins/rust-admin-1.0.1.catpkg.zip` в репозитории и в GitHub Releases
+- Пакет: `dist/plugins/rust-admin-1.0.2.catpkg.zip` в репозитории и в GitHub Releases
 
 ---
 
@@ -128,8 +128,8 @@ rust-admin/
 
 - **URL индекса:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/index.json`
 - **Страница проекта:** <https://github.com/kafder100/rust-admin>
-- **Пакет:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.0.1.catpkg.zip`
-  (SHA-256 закреплён в `index.json`; файл также приложен к GitHub Release `v1.0.1`)
+- **Пакет:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.0.2.catpkg.zip`
+  (SHA-256 закреплён в `index.json`; файл также приложен к GitHub Release `v1.0.2`)
 
 ### Способ 1. Добавить источник в самой панели (рекомендуется)
 
@@ -140,8 +140,8 @@ rust-admin/
    - **New marketplace label** («Новый лейбл торговой площадки»): `Rust Admin` (необязательно)
    - нажмите **Add** («Добавить»).
 3. Панель сразу перечитает индексы (без перезапуска и правки окружения): в списке плагинов появится **Rust Admin**
-   с описанием и версией `1.0.1`, в колонке «Source» — `raw.githubusercontent.com`.
-4. Нажмите **Install** («Установить»). Панель скачает `dist/plugins/rust-admin-1.0.1.catpkg.zip` с GitHub, сверит
+   с описанием и версией `1.0.2`, в колонке «Source» — `raw.githubusercontent.com`.
+4. Нажмите **Install** («Установить»). Панель скачает `dist/plugins/rust-admin-1.0.2.catpkg.zip` с GitHub, сверит
    SHA-256 с индексом, распакует пакет и подключит плагин к реестру. Код остаётся неактивным, пока администратор не
    примет предупреждение о безопасности и не включит плагин.
 
@@ -170,7 +170,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 ### Способ 3. Ручная установка пакета
 
-Скачайте `rust-admin-1.0.1.catpkg.zip` из каталога `dist/plugins/` репозитория (или из GitHub Releases) и загрузите
+Скачайте `rust-admin-1.0.2.catpkg.zip` из каталога `dist/plugins/` репозитория (или из GitHub Releases) и загрузите
 его в панели как пакет плагина.
 
 ### Как обновляется индекс
@@ -189,7 +189,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 ## Установка и первое включение
 
-1. Установите плагин через встроенный маркетплейс (см. [Установка через маркетплейс Catalyst](#установка-через-маркетплейс-catalyst)) или загрузите пакет `rust-admin-1.0.1.catpkg.zip` вручную.
+1. Установите плагин через встроенный маркетплейс (см. [Установка через маркетплейс Catalyst](#установка-через-маркетплейс-catalyst)) или загрузите пакет `rust-admin-1.0.2.catpkg.zip` вручную.
 2. Включите плагин **Rust Admin** на уровне панели. Для работы планировщика задач плагин должен быть включён.
 3. Откройте страницу нужного Rust-сервера → вкладка **«Rust Admin»**.
 4. Вкладка работает по принципу **явного согласия**: пока Rust Admin не включён для сервера, плагин не отправляет
@@ -209,14 +209,24 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 | Параметр | Приоритет источников |
 | --- | --- |
-| **Пароль** | 1. Ручной пароль из настроек вкладки (write-only). 2. `+rcon.password` в команде запуска. 3. Переменные окружения `RCON_PASS`, `RCON_PASSWORD`, `RCONPASS`. 4. Файлы `server/<identity>/cfg/server.cfg`, `server/<identity>/server.cfg`, `rustserver.cfg`, `server.cfg` (через файловый туннель). |
-| **Порт** | 1. Ручной порт из настроек вкладки. 2. `+rcon.port` в команде запуска. 3. Переменные окружения `RCON_PORT`, `RCONPORT`. 4. Порт из найденного `server.cfg`. 5. Значение по умолчанию `28016`. |
-| **Адрес** | 1. Ручной `rconHost` из настроек вкладки. 2. Основной IP сервера (`primaryIp`) из панели. |
+| **Пароль** | 1. Ручной пароль из настроек вкладки (write-only). 2. `+rcon.password` в команде запуска. 3. Переменные окружения `RCON_PASS`, `RCON_PASSWORD`, `RCONPASS`, `RCON_PASSWD`, `WEBRCON_PASS`, `WEBRCON_PASSWORD`, а также любая переменная, в имени которой есть `RCON` и `PASS`/`PWD`. 4. Файлы `server/<identity>/cfg/server.cfg`, `server/<identity>/server.cfg`, `rustserver.cfg`, `server.cfg` (через файловый туннель). |
+| **Порт** | 1. Ручной порт из настроек вкладки. 2. `+rcon.port` в команде запуска. 3. Переменные окружения `RCON_PORT`, `RCONPORT`, `WEBRCON_PORT` (или любая переменная с `RCON` и `PORT` в имени). 4. Порт из найденного `server.cfg`. 5. Значение по умолчанию `28016`. |
+| **Адрес** | 1. Ручной `rconHost` из настроек вкладки. 2. Основной IP сервера (`primaryIp`) из панели. 3. Переменные окружения `RCON_HOST`, `RCON_IP`, `RCON_ADDRESS`. |
 | **Identity** | `+server.identity` / `+server.identitydir` из команды запуска (по умолчанию `rust`) — определяет путь к `server.cfg`. |
 
 Особенности:
 
 - Плейсхолдеры в команде запуска (`{{RCON_PORT}}`, `{{RCON_PASS}}`, …) подставляются из переменных окружения сервера.
+- Значения в команде запуска могут быть в кавычках или в экранированных кавычках — как в яйце **Rust - DepotDownloader**
+  (`+rcon.password \"{{RCON_PASS}}\"`). Кавычки снимаются: `\"secret\"`, `"secret"` и `secret` дают одно значение `secret`.
+- Серверы, созданные из шаблона, обычно не хранят персональную команду запуска (`startupCommand` пуст), поэтому пароль и
+  порт берутся из **переменных окружения сервера** (`RCON_PASS`, `RCON_PORT`), которые панель подставляет в команду
+  запуска при старте. Если переменная `RCON_PASS` в яйце пустая, Rust запускается без пароля WebRCON — задайте её в
+  переменных сервера или укажите пароль вручную в настройках вкладки.
+- Если в команде запуска явно указано `+rcon.web false`, транспорт сообщает, что WebRCON отключён, и подсказывает включить
+  `+rcon.web true`.
+- В карточке «Параметры подключения» показываются имена найденных переменных окружения с `RCON` в названии (только имена,
+  без значений) — например, `RCON_PASS, RCON_PORT`; если таких переменных нет, плагин так и пишет.
 - Если сервер слушает WebRCON только на `127.0.0.1`, а панель ходит на публичный IP, укажите `rconHost = 127.0.0.1`
   вручную (панель и игровой сервер на одном узле).
 - Результат автоопределения (кроме ручного пароля) кешируется на 10 секунд и сбрасывается после сохранения настроек.
@@ -652,6 +662,22 @@ npm run package
 ---
 
 ## Журнал изменений
+
+### 1.0.2
+
+- **Исправлено:** автоопределение RCON для яиц с экранированными кавычками в команде запуска (например, **Rust -
+  DepotDownloader**: `+rcon.password \"{{RCON_PASS}}\"`). Раньше значение извлекалось вместе с кавычками
+  (`"\"secret\""`) и WebRCON отклонял подключение; теперь обёртки `\"…\"`, `"…"`, `'…'` снимаются
+  (`unquoteStartupValue`).
+- Переменные окружения для RCON ищутся надёжнее: известные имена (`RCON_PASS`, `RCON_PASSWORD`, `RCONPASS`,
+  `RCON_PASSWD`, `WEBRCON_PASS`, `WEBRCON_PASSWORD`, `RCON_PORT`, `RCONPORT`, `WEBRCON_PORT`, `RCON_HOST`, `RCON_IP`,
+  `RCON_ADDRESS`) плюс любые переменные с `RCON` и `PASS`/`PORT`/`HOST` в имени; `environment` принимается и как
+  JSON-строка; кавычки в значениях переменных снимаются.
+- Если `primaryIp` сервера пуст, адрес RCON берётся из `RCON_HOST`/`RCON_IP`.
+- В карточке «Параметры подключения» показываются имена найденных переменных окружения с `RCON` в названии (без значений),
+  а тексты ошибок стали конкретнее: что именно проверено и какую переменную задать (`RCON_PASS`, `RCON_PORT`) или где
+  включить `+rcon.web true`.
+- Если в команде запуска указано `+rcon.web false`, плагин сразу сообщает, что WebRCON отключён.
 
 ### 1.0.1
 

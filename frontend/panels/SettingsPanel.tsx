@@ -306,9 +306,23 @@ export function SettingsPanel({
                     Конфиг: <span className="font-mono break-all">{t.cfgPath}</span>
                   </div>
                 ) : null}
+                {t.envKeys && t.envKeys.length > 0 ? (
+                  <div className="text-muted-foreground" title="Имена переменных окружения сервера (значения не показываются)">
+                    Переменные окружения RCON: <span className="font-mono">{t.envKeys.join(', ')}</span>
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">
+                    В окружении сервера нет переменных с RCON в названии (ожидаются RCON_PASS и RCON_PORT).
+                  </div>
+                )}
               </>
             ) : t?.reason ? (
               <div className="text-amber-300">{t.reason}</div>
+            ) : null}
+            {t && t.envKeys && t.envKeys.length > 0 && !t.available ? (
+              <div className="text-muted-foreground">
+                Переменные окружения RCON: <span className="font-mono">{t.envKeys.join(', ')}</span>
+              </div>
             ) : null}
             {connection.lastError ? (
               <div className="text-red-300 break-words">Последняя ошибка соединения: {connection.lastError}</div>

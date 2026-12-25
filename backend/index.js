@@ -312,6 +312,7 @@ async function sendRcon(ctx, server, settings, command, { expectJson = false, ti
 }
 
 function transportView(resolved, connection) {
+  const envKeys = Array.isArray(resolved.envKeys) ? resolved.envKeys : [];
   if (!resolved.available) {
     return {
       available: false,
@@ -323,6 +324,7 @@ function transportView(resolved, connection) {
       portSource: null,
       portSourceLabel: null,
       cfgPath: null,
+      envKeys,
       connection,
     };
   }
@@ -337,6 +339,7 @@ function transportView(resolved, connection) {
     portSource: t.portSource,
     portSourceLabel: sourceLabel(t.portSource),
     cfgPath: t.cfgPath ?? null,
+    envKeys,
     connection,
   };
 }

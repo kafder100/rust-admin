@@ -59,6 +59,8 @@ export interface RustTransport {
   portSource: string | null;
   portSourceLabel: string | null;
   cfgPath: string | null;
+  /** Имена переменных окружения сервера, относящихся к RCON (только имена, без значений). */
+  envKeys?: string[];
   connection: RustConnection;
 }
 
