@@ -9,87 +9,66 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	value: n,
 	enumerable: !0
 }) : o, n));
-// ../sdk-frontend/plugin.ts
+// frontend/sdk-shim.ts
 function l(e) {
-	return {
-		manifest: e.manifest,
-		tabs: e.tabs,
-		routes: e.routes,
-		components: e.components,
-		onMount: e.onMount,
-		onUnmount: e.onUnmount
-	};
+	return e;
 }
-// ../sdk-frontend/api.ts
-var u = "";
-async function d(e, t, n) {
-	let { method: r = "GET", body: i, headers: a } = n ?? {}, o = `${u}/api/plugins/${e}/${t.replace(/^\//, "")}`;
-	try {
-		let e = await fetch(o, {
-			method: r,
-			credentials: "include",
-			headers: {
-				...i !== void 0 && !(i instanceof FormData) ? { "Content-Type": "application/json" } : {},
-				...a
-			},
-			body: i === void 0 ? void 0 : i instanceof FormData ? i : JSON.stringify(i)
-		});
-		if (!e.ok) {
-			let t = `HTTP ${e.status}`;
-			try {
-				let n = await e.json();
-				t = n.error || n.message || t;
-			} catch {}
+function u(e) {
+	async function t(t, n, r) {
+		let i = `/api/plugins/${e}/${String(t).replace(/^\//, "")}`;
+		try {
+			let e = await fetch(i, {
+				method: n,
+				credentials: "include",
+				headers: r !== void 0 && !(r instanceof FormData) ? { "Content-Type": "application/json" } : {},
+				body: r === void 0 ? void 0 : r instanceof FormData ? r : JSON.stringify(r)
+			});
+			if (!e.ok) {
+				let t = `HTTP ${e.status}`;
+				try {
+					let n = await e.json();
+					t = n?.error || n?.message || t;
+				} catch {}
+				return {
+					success: !1,
+					error: t
+				};
+			}
+			let t = await e.json();
+			return t && typeof t == "object" && "success" in t ? t : {
+				success: !0,
+				data: t
+			};
+		} catch (e) {
 			return {
 				success: !1,
-				error: t
+				error: e instanceof Error ? e.message : "Network error"
 			};
 		}
-		let t = await e.json();
-		return t && typeof t == "object" && "success" in t ? t : {
-			success: !0,
-			data: t
-		};
-	} catch (e) {
-		return {
-			success: !1,
-			error: e instanceof Error ? e.message : "Network error"
-		};
 	}
-}
-function f(e) {
 	return {
-		get(t) {
-			return d(e, t);
+		get(e) {
+			return t(e, "GET");
 		},
-		post(t, n) {
-			return d(e, t, {
-				method: "POST",
-				body: n
-			});
+		post(e, n) {
+			return t(e, "POST", n);
 		},
-		put(t, n) {
-			return d(e, t, {
-				method: "PUT",
-				body: n
-			});
+		put(e, n) {
+			return t(e, "PUT", n);
 		},
-		del(t) {
-			return d(e, t, { method: "DELETE" });
+		patch(e, n) {
+			return t(e, "PATCH", n);
 		},
-		delete(t) {
-			return d(e, t, { method: "DELETE" });
+		del(e) {
+			return t(e, "DELETE");
 		},
-		patch(t, n) {
-			return d(e, t, {
-				method: "PATCH",
-				body: n
-			});
+		delete(e) {
+			return t(e, "DELETE");
 		}
 	};
 }
-// ../node_modules/react/cjs/react.production.js
-var p = /* @__PURE__ */ o(((e) => {
+// node_modules/react/cjs/react.production.js
+var d = /* @__PURE__ */ o(((e) => {
 	var t = Symbol.for("react.transitional.element"), n = Symbol.for("react.portal"), r = Symbol.for("react.fragment"), i = Symbol.for("react.strict_mode"), a = Symbol.for("react.profiler"), o = Symbol.for("react.consumer"), s = Symbol.for("react.context"), c = Symbol.for("react.forward_ref"), l = Symbol.for("react.suspense"), u = Symbol.for("react.memo"), d = Symbol.for("react.lazy"), f = Symbol.for("react.activity"), p = Symbol.iterator;
 	function m(e) {
 		return typeof e != "object" || !e ? null : (e = p && e[p] || e["@@iterator"], typeof e == "function" ? e : null);
@@ -142,7 +121,7 @@ var p = /* @__PURE__ */ o(((e) => {
 	function O(e) {
 		return typeof e == "object" && !!e && e.$$typeof === t;
 	}
-	function ee(e) {
+	function k(e) {
 		var t = {
 			"=": "=0",
 			":": "=2"
@@ -151,9 +130,9 @@ var p = /* @__PURE__ */ o(((e) => {
 			return t[e];
 		});
 	}
-	var te = /\/+/g;
-	function k(e, t) {
-		return typeof e == "object" && e && e.key != null ? ee("" + e.key) : t.toString(36);
+	var ee = /\/+/g;
+	function te(e, t) {
+		return typeof e == "object" && e && e.key != null ? k("" + e.key) : t.toString(36);
 	}
 	function ne(e) {
 		switch (e.status) {
@@ -189,13 +168,13 @@ var p = /* @__PURE__ */ o(((e) => {
 				case d: return c = e._init, A(c(e._payload), r, i, a, o);
 			}
 		}
-		if (c) return o = o(e), c = a === "" ? "." + k(e, 0) : a, S(o) ? (i = "", c != null && (i = c.replace(te, "$&/") + "/"), A(o, r, i, "", function(e) {
+		if (c) return o = o(e), c = a === "" ? "." + te(e, 0) : a, S(o) ? (i = "", c != null && (i = c.replace(ee, "$&/") + "/"), A(o, r, i, "", function(e) {
 			return e;
-		})) : o != null && (O(o) && (o = D(o, i + (o.key == null || e && e.key === o.key ? "" : ("" + o.key).replace(te, "$&/") + "/") + c)), r.push(o)), 1;
+		})) : o != null && (O(o) && (o = D(o, i + (o.key == null || e && e.key === o.key ? "" : ("" + o.key).replace(ee, "$&/") + "/") + c)), r.push(o)), 1;
 		c = 0;
 		var l = a === "" ? "." : a + ":";
-		if (S(e)) for (var u = 0; u < e.length; u++) a = e[u], s = l + k(a, u), c += A(a, r, i, s, o);
-		else if (u = m(e), typeof u == "function") for (e = u.call(e), u = 0; !(a = e.next()).done;) a = a.value, s = l + k(a, u++), c += A(a, r, i, s, o);
+		if (S(e)) for (var u = 0; u < e.length; u++) a = e[u], s = l + te(a, u), c += A(a, r, i, s, o);
+		else if (u = m(e), typeof u == "function") for (e = u.call(e), u = 0; !(a = e.next()).done;) a = a.value, s = l + te(a, u++), c += A(a, r, i, s, o);
 		else if (s === "object") {
 			if (typeof e.then == "function") return A(ne(e), r, i, a, o);
 			throw r = String(e), Error("Objects are not valid as a React child (found: " + (r === "[object Object]" ? "object with keys {" + Object.keys(e).join(", ") + "}" : r) + "). If you meant to render a collection of children, use an array instead.");
@@ -375,12 +354,9 @@ var p = /* @__PURE__ */ o(((e) => {
 	}, e.useTransition = function() {
 		return w.H.useTransition();
 	}, e.version = "19.2.9";
-})), m = /* @__PURE__ */ o(((e, t) => {
-	t.exports = p();
-})), h = /* @__PURE__ */ c(m(), 1);
-h.Component;
-// ../node_modules/scheduler/cjs/scheduler.production.js
-var g = /* @__PURE__ */ o(((e) => {
+})), f = /* @__PURE__ */ o(((e, t) => {
+	t.exports = d();
+})), p = /* @__PURE__ */ o(((e) => {
 	function t(e, t) {
 		var n = e.length;
 		e.push(t);
@@ -436,7 +412,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			if (n(c) !== null) m = !0, S || (S = !0, O());
 			else {
 				var t = n(l);
-				t !== null && k(x, t.startTime - e);
+				t !== null && te(x, t.startTime - e);
 			}
 		}
 	}
@@ -471,7 +447,7 @@ var g = /* @__PURE__ */ o(((e) => {
 							if (d !== null) i = !0;
 							else {
 								var u = n(l);
-								u !== null && k(x, u.startTime - t), i = !1;
+								u !== null && te(x, u.startTime - t), i = !1;
 							}
 						}
 						break a;
@@ -490,14 +466,14 @@ var g = /* @__PURE__ */ o(((e) => {
 		y(D);
 	};
 	else if (typeof MessageChannel < "u") {
-		var ee = new MessageChannel(), te = ee.port2;
-		ee.port1.onmessage = D, O = function() {
-			te.postMessage(null);
+		var k = new MessageChannel(), ee = k.port2;
+		k.port1.onmessage = D, O = function() {
+			ee.postMessage(null);
 		};
 	} else O = function() {
 		_(D, 0);
 	};
-	function k(t, n) {
+	function te(t, n) {
 		C = _(function() {
 			t(e.unstable_now());
 		}, n);
@@ -566,7 +542,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			startTime: a,
 			expirationTime: s,
 			sortIndex: -1
-		}, a > o ? (r.sortIndex = a, t(l, r), n(c) === null && r === n(l) && (h ? (v(C), C = -1) : h = !0, k(x, a - o))) : (r.sortIndex = s, t(c, r), m || p || (m = !0, S || (S = !0, O()))), r;
+		}, a > o ? (r.sortIndex = a, t(l, r), n(c) === null && r === n(l) && (h ? (v(C), C = -1) : h = !0, te(x, a - o))) : (r.sortIndex = s, t(c, r), m || p || (m = !0, S || (S = !0, O()))), r;
 	}, e.unstable_shouldYield = E, e.unstable_wrapCallback = function(e) {
 		var t = f;
 		return function() {
@@ -579,10 +555,10 @@ var g = /* @__PURE__ */ o(((e) => {
 			}
 		};
 	};
-})), _ = /* @__PURE__ */ o(((e, t) => {
-	t.exports = g();
-})), v = /* @__PURE__ */ o(((e) => {
-	var t = m();
+})), m = /* @__PURE__ */ o(((e, t) => {
+	t.exports = p();
+})), h = /* @__PURE__ */ o(((e) => {
+	var t = f();
 	function n(e) {
 		var t = "https://react.dev/errors/" + e;
 		if (1 < arguments.length) {
@@ -701,7 +677,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	}, e.useFormStatus = function() {
 		return s.H.useHostTransitionStatus();
 	}, e.version = "19.2.9";
-})), y = /* @__PURE__ */ o(((e, t) => {
+})), g = /* @__PURE__ */ o(((e, t) => {
 	function n() {
 		if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ < "u" && typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE == "function") try {
 			__REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE(n);
@@ -709,9 +685,9 @@ var g = /* @__PURE__ */ o(((e) => {
 			console.error(e);
 		}
 	}
-	n(), t.exports = v();
-})), b = /* @__PURE__ */ o(((e) => {
-	var t = _(), n = m(), r = y();
+	n(), t.exports = h();
+})), _ = /* @__PURE__ */ o(((e) => {
+	var t = m(), n = f(), r = g();
 	function i(e) {
 		var t = "https://react.dev/errors/" + e;
 		if (1 < arguments.length) {
@@ -818,9 +794,9 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 		return null;
 	}
-	var f = Object.assign, p = Symbol.for("react.element"), h = Symbol.for("react.transitional.element"), g = Symbol.for("react.portal"), v = Symbol.for("react.fragment"), b = Symbol.for("react.strict_mode"), x = Symbol.for("react.profiler"), S = Symbol.for("react.consumer"), C = Symbol.for("react.context"), w = Symbol.for("react.forward_ref"), T = Symbol.for("react.suspense"), E = Symbol.for("react.suspense_list"), D = Symbol.for("react.memo"), O = Symbol.for("react.lazy"), ee = Symbol.for("react.activity"), te = Symbol.for("react.memo_cache_sentinel"), k = Symbol.iterator;
+	var p = Object.assign, h = Symbol.for("react.element"), _ = Symbol.for("react.transitional.element"), v = Symbol.for("react.portal"), y = Symbol.for("react.fragment"), b = Symbol.for("react.strict_mode"), x = Symbol.for("react.profiler"), S = Symbol.for("react.consumer"), C = Symbol.for("react.context"), w = Symbol.for("react.forward_ref"), T = Symbol.for("react.suspense"), E = Symbol.for("react.suspense_list"), D = Symbol.for("react.memo"), O = Symbol.for("react.lazy"), k = Symbol.for("react.activity"), ee = Symbol.for("react.memo_cache_sentinel"), te = Symbol.iterator;
 	function ne(e) {
-		return typeof e != "object" || !e ? null : (e = k && e[k] || e["@@iterator"], typeof e == "function" ? e : null);
+		return typeof e != "object" || !e ? null : (e = te && e[te] || e["@@iterator"], typeof e == "function" ? e : null);
 	}
 	var A = Symbol.for("react.client.reference");
 	function re(e) {
@@ -828,15 +804,15 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (typeof e == "function") return e.$$typeof === A ? null : e.displayName || e.name || null;
 		if (typeof e == "string") return e;
 		switch (e) {
-			case v: return "Fragment";
+			case y: return "Fragment";
 			case x: return "Profiler";
 			case b: return "StrictMode";
 			case T: return "Suspense";
 			case E: return "SuspenseList";
-			case ee: return "Activity";
+			case k: return "Activity";
 		}
 		if (typeof e == "object") switch (e.$$typeof) {
-			case g: return "Portal";
+			case v: return "Portal";
 			case C: return e.displayName || "Context";
 			case S: return (e._context.displayName || "Context") + ".Consumer";
 			case w:
@@ -1001,18 +977,18 @@ var g = /* @__PURE__ */ o(((e) => {
 			return "\nError generating stack: " + e.message + "\n" + e.stack;
 		}
 	}
-	var Te = Object.prototype.hasOwnProperty, Ee = t.unstable_scheduleCallback, De = t.unstable_cancelCallback, Oe = t.unstable_shouldYield, ke = t.unstable_requestPaint, P = t.unstable_now, Ae = t.unstable_getCurrentPriorityLevel, F = t.unstable_ImmediatePriority, je = t.unstable_UserBlockingPriority, Me = t.unstable_NormalPriority, Ne = t.unstable_LowPriority, Pe = t.unstable_IdlePriority, Fe = t.log, Ie = t.unstable_setDisableYieldValue, Le = null, Re = null;
-	function ze(e) {
-		if (typeof Fe == "function" && Ie(e), Re && typeof Re.setStrictMode == "function") try {
-			Re.setStrictMode(Le, e);
+	var Te = Object.prototype.hasOwnProperty, Ee = t.unstable_scheduleCallback, De = t.unstable_cancelCallback, P = t.unstable_shouldYield, F = t.unstable_requestPaint, I = t.unstable_now, Oe = t.unstable_getCurrentPriorityLevel, ke = t.unstable_ImmediatePriority, Ae = t.unstable_UserBlockingPriority, je = t.unstable_NormalPriority, Me = t.unstable_LowPriority, Ne = t.unstable_IdlePriority, Pe = t.log, Fe = t.unstable_setDisableYieldValue, Ie = null, Le = null;
+	function Re(e) {
+		if (typeof Pe == "function" && Fe(e), Le && typeof Le.setStrictMode == "function") try {
+			Le.setStrictMode(Ie, e);
 		} catch {}
 	}
-	var Be = Math.clz32 ? Math.clz32 : Ue, Ve = Math.log, He = Math.LN2;
-	function Ue(e) {
-		return e >>>= 0, e === 0 ? 32 : 31 - (Ve(e) / He | 0) | 0;
+	var ze = Math.clz32 ? Math.clz32 : He, Be = Math.log, Ve = Math.LN2;
+	function He(e) {
+		return e >>>= 0, e === 0 ? 32 : 31 - (Be(e) / Ve | 0) | 0;
 	}
-	var We = 256, Ge = 262144, Ke = 4194304;
-	function qe(e) {
+	var Ue = 256, We = 262144, Ge = 4194304;
+	function Ke(e) {
 		var t = e & 42;
 		if (t !== 0) return t;
 		switch (e & -e) {
@@ -1050,18 +1026,18 @@ var g = /* @__PURE__ */ o(((e) => {
 			default: return e;
 		}
 	}
-	function Je(e, t, n) {
+	function qe(e, t, n) {
 		var r = e.pendingLanes;
 		if (r === 0) return 0;
 		var i = 0, a = e.suspendedLanes, o = e.pingedLanes;
 		e = e.warmLanes;
 		var s = r & 134217727;
-		return s === 0 ? (s = r & ~a, s === 0 ? o === 0 ? n || (n = r & ~e, n !== 0 && (i = qe(n))) : i = qe(o) : i = qe(s)) : (r = s & ~a, r === 0 ? (o &= s, o === 0 ? n || (n = s & ~e, n !== 0 && (i = qe(n))) : i = qe(o)) : i = qe(r)), i === 0 ? 0 : t !== 0 && t !== i && (t & a) === 0 && (a = i & -i, n = t & -t, a >= n || a === 32 && n & 4194048) ? t : i;
+		return s === 0 ? (s = r & ~a, s === 0 ? o === 0 ? n || (n = r & ~e, n !== 0 && (i = Ke(n))) : i = Ke(o) : i = Ke(s)) : (r = s & ~a, r === 0 ? (o &= s, o === 0 ? n || (n = s & ~e, n !== 0 && (i = Ke(n))) : i = Ke(o)) : i = Ke(r)), i === 0 ? 0 : t !== 0 && t !== i && (t & a) === 0 && (a = i & -i, n = t & -t, a >= n || a === 32 && n & 4194048) ? t : i;
 	}
-	function Ye(e, t) {
+	function Je(e, t) {
 		return (e.pendingLanes & ~(e.suspendedLanes & ~e.pingedLanes) & t) === 0;
 	}
-	function Xe(e, t) {
+	function Ye(e, t) {
 		switch (e) {
 			case 1:
 			case 2:
@@ -1097,23 +1073,23 @@ var g = /* @__PURE__ */ o(((e) => {
 			default: return -1;
 		}
 	}
-	function Ze() {
-		var e = Ke;
-		return Ke <<= 1, !(Ke & 62914560) && (Ke = 4194304), e;
+	function Xe() {
+		var e = Ge;
+		return Ge <<= 1, !(Ge & 62914560) && (Ge = 4194304), e;
 	}
-	function Qe(e) {
+	function Ze(e) {
 		for (var t = [], n = 0; 31 > n; n++) t.push(e);
 		return t;
 	}
-	function $e(e, t) {
+	function Qe(e, t) {
 		e.pendingLanes |= t, t !== 268435456 && (e.suspendedLanes = 0, e.pingedLanes = 0, e.warmLanes = 0);
 	}
-	function et(e, t, n, r, i, a) {
+	function $e(e, t, n, r, i, a) {
 		var o = e.pendingLanes;
 		e.pendingLanes = n, e.suspendedLanes = 0, e.pingedLanes = 0, e.warmLanes = 0, e.expiredLanes &= n, e.entangledLanes &= n, e.errorRecoveryDisabledLanes &= n, e.shellSuspendCounter = 0;
 		var s = e.entanglements, c = e.expirationTimes, l = e.hiddenUpdates;
 		for (n = o & ~n; 0 < n;) {
-			var u = 31 - Be(n), d = 1 << u;
+			var u = 31 - ze(n), d = 1 << u;
 			s[u] = 0, c[u] = -1;
 			var f = l[u];
 			if (f !== null) for (l[u] = null, u = 0; u < f.length; u++) {
@@ -1122,25 +1098,25 @@ var g = /* @__PURE__ */ o(((e) => {
 			}
 			n &= ~d;
 		}
-		r !== 0 && tt(e, r, 0), a !== 0 && i === 0 && e.tag !== 0 && (e.suspendedLanes |= a & ~(o & ~t));
+		r !== 0 && et(e, r, 0), a !== 0 && i === 0 && e.tag !== 0 && (e.suspendedLanes |= a & ~(o & ~t));
 	}
-	function tt(e, t, n) {
+	function et(e, t, n) {
 		e.pendingLanes |= t, e.suspendedLanes &= ~t;
-		var r = 31 - Be(t);
+		var r = 31 - ze(t);
 		e.entangledLanes |= t, e.entanglements[r] = e.entanglements[r] | 1073741824 | n & 261930;
 	}
-	function nt(e, t) {
+	function tt(e, t) {
 		var n = e.entangledLanes |= t;
 		for (e = e.entanglements; n;) {
-			var r = 31 - Be(n), i = 1 << r;
+			var r = 31 - ze(n), i = 1 << r;
 			i & t | e[r] & t && (e[r] |= t), n &= ~i;
 		}
 	}
-	function rt(e, t) {
+	function nt(e, t) {
 		var n = t & -t;
-		return n = n & 42 ? 1 : it(n), (n & (e.suspendedLanes | t)) === 0 ? n : 0;
+		return n = n & 42 ? 1 : rt(n), (n & (e.suspendedLanes | t)) === 0 ? n : 0;
 	}
-	function it(e) {
+	function rt(e) {
 		switch (e) {
 			case 2:
 				e = 1;
@@ -1178,14 +1154,14 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 		return e;
 	}
-	function at(e) {
+	function it(e) {
 		return e &= -e, 2 < e ? 8 < e ? e & 134217727 ? 32 : 268435456 : 8 : 2;
 	}
-	function ot() {
+	function at() {
 		var e = M.p;
 		return e === 0 ? (e = window.event, e === void 0 ? 32 : mp(e.type)) : e;
 	}
-	function st(e, t) {
+	function ot(e, t) {
 		var n = M.p;
 		try {
 			return M.p = e, t();
@@ -1193,17 +1169,17 @@ var g = /* @__PURE__ */ o(((e) => {
 			M.p = n;
 		}
 	}
-	var ct = Math.random().toString(36).slice(2), lt = "__reactFiber$" + ct, ut = "__reactProps$" + ct, dt = "__reactContainer$" + ct, ft = "__reactEvents$" + ct, pt = "__reactListeners$" + ct, mt = "__reactHandles$" + ct, ht = "__reactResources$" + ct, gt = "__reactMarker$" + ct;
-	function I(e) {
-		delete e[lt], delete e[ut], delete e[ft], delete e[pt], delete e[mt];
+	var st = Math.random().toString(36).slice(2), ct = "__reactFiber$" + st, lt = "__reactProps$" + st, ut = "__reactContainer$" + st, dt = "__reactEvents$" + st, ft = "__reactListeners$" + st, pt = "__reactHandles$" + st, L = "__reactResources$" + st, mt = "__reactMarker$" + st;
+	function ht(e) {
+		delete e[ct], delete e[lt], delete e[dt], delete e[ft], delete e[pt];
 	}
-	function _t(e) {
-		var t = e[lt];
+	function R(e) {
+		var t = e[ct];
 		if (t) return t;
 		for (var n = e.parentNode; n;) {
-			if (t = n[dt] || n[lt]) {
+			if (t = n[ut] || n[ct]) {
 				if (n = t.alternate, t.child !== null || n !== null && n.child !== null) for (e = df(e); e !== null;) {
-					if (n = e[lt]) return n;
+					if (n = e[ct]) return n;
 					e = df(e);
 				}
 				return t;
@@ -1212,38 +1188,38 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 		return null;
 	}
-	function vt(e) {
-		if (e = e[lt] || e[dt]) {
+	function gt(e) {
+		if (e = e[ct] || e[ut]) {
 			var t = e.tag;
 			if (t === 5 || t === 6 || t === 13 || t === 31 || t === 26 || t === 27 || t === 3) return e;
 		}
 		return null;
 	}
-	function L(e) {
+	function _t(e) {
 		var t = e.tag;
 		if (t === 5 || t === 26 || t === 27 || t === 6) return e.stateNode;
 		throw Error(i(33));
 	}
-	function yt(e) {
-		var t = e[ht];
-		return t ||= e[ht] = {
+	function z(e) {
+		var t = e[L];
+		return t ||= e[L] = {
 			hoistableStyles: /* @__PURE__ */ new Map(),
 			hoistableScripts: /* @__PURE__ */ new Map()
 		}, t;
 	}
-	function R(e) {
-		e[gt] = !0;
+	function B(e) {
+		e[mt] = !0;
 	}
-	var z = /* @__PURE__ */ new Set(), B = {};
+	var vt = /* @__PURE__ */ new Set(), yt = {};
 	function bt(e, t) {
 		xt(e, t), xt(e + "Capture", t);
 	}
 	function xt(e, t) {
-		for (B[e] = t, e = 0; e < t.length; e++) z.add(t[e]);
+		for (yt[e] = t, e = 0; e < t.length; e++) vt.add(t[e]);
 	}
-	var St = RegExp("^[:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD][:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*$"), Ct = {}, V = {};
+	var V = RegExp("^[:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD][:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*$"), St = {}, Ct = {};
 	function wt(e) {
-		return Te.call(V, e) ? !0 : Te.call(Ct, e) ? !1 : St.test(e) ? V[e] = !0 : (Ct[e] = !0, !1);
+		return Te.call(Ct, e) ? !0 : Te.call(St, e) ? !1 : V.test(e) ? Ct[e] = !0 : (St[e] = !0, !1);
 	}
 	function Tt(e, t, n) {
 		if (wt(t)) {
@@ -1355,13 +1331,13 @@ var g = /* @__PURE__ */ o(((e) => {
 			return e.body;
 		}
 	}
-	var Pt = /[\n"\\]/g;
-	function Ft(e) {
-		return e.replace(Pt, function(e) {
+	var H = /[\n"\\]/g;
+	function Pt(e) {
+		return e.replace(H, function(e) {
 			return "\\" + e.charCodeAt(0).toString(16) + " ";
 		});
 	}
-	function H(e, t, n, r, i, a, o, s) {
+	function Ft(e, t, n, r, i, a, o, s) {
 		e.name = "", o != null && typeof o != "function" && typeof o != "symbol" && typeof o != "boolean" ? e.type = o : e.removeAttribute("type"), t == null ? o !== "submit" && o !== "reset" || e.removeAttribute("value") : o === "number" ? (t === 0 && e.value === "" || e.value != t) && (e.value = "" + Ot(t)) : e.value !== "" + Ot(t) && (e.value = "" + Ot(t)), t == null ? n == null ? r != null && e.removeAttribute("value") : Lt(e, o, Ot(n)) : Lt(e, o, Ot(t)), i == null && a != null && (e.defaultChecked = !!a), i != null && (e.checked = i && typeof i != "function" && typeof i != "symbol"), s != null && typeof s != "function" && typeof s != "symbol" && typeof s != "boolean" ? e.name = "" + Ot(s) : e.removeAttribute("name");
 	}
 	function It(e, t, n, r, i, a, o, s) {
@@ -1536,19 +1512,19 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	var Qt = null, $t = null;
 	function en(e) {
-		var t = vt(e);
+		var t = gt(e);
 		if (t && (e = t.stateNode)) {
-			var n = e[ut] || null;
+			var n = e[lt] || null;
 			a: switch (e = t.stateNode, t.type) {
 				case "input":
-					if (H(e, n.value, n.defaultValue, n.defaultValue, n.checked, n.defaultChecked, n.type, n.name), t = n.name, n.type === "radio" && t != null) {
+					if (Ft(e, n.value, n.defaultValue, n.defaultValue, n.checked, n.defaultChecked, n.type, n.name), t = n.name, n.type === "radio" && t != null) {
 						for (n = e; n.parentNode;) n = n.parentNode;
-						for (n = n.querySelectorAll("input[name=\"" + Ft("" + t) + "\"][type=\"radio\"]"), t = 0; t < n.length; t++) {
+						for (n = n.querySelectorAll("input[name=\"" + Pt("" + t) + "\"][type=\"radio\"]"), t = 0; t < n.length; t++) {
 							var r = n[t];
 							if (r !== e && r.form === e.form) {
-								var a = r[ut] || null;
+								var a = r[lt] || null;
 								if (!a) throw Error(i(90));
-								H(r, a.value, a.defaultValue, a.defaultValue, a.checked, a.defaultChecked, a.type, a.name);
+								Ft(r, a.value, a.defaultValue, a.defaultValue, a.checked, a.defaultChecked, a.type, a.name);
 							}
 						}
 						for (t = 0; t < n.length; t++) r = n[t], r.form === e.form && Mt(r);
@@ -1574,7 +1550,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	function rn(e, t) {
 		var n = e.stateNode;
 		if (n === null) return null;
-		var r = n[ut] || null;
+		var r = n[lt] || null;
 		if (r === null) return null;
 		n = r[t];
 		a: switch (t) {
@@ -1630,7 +1606,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			for (var o in this._reactName = t, this._targetInst = r, this.type = n, this.nativeEvent = i, this.target = a, this.currentTarget = null, e) e.hasOwnProperty(o) && (t = e[o], this[o] = t ? t(i) : i[o]);
 			return this.isDefaultPrevented = (i.defaultPrevented == null ? !1 === i.returnValue : i.defaultPrevented) ? pn : mn, this.isPropagationStopped = mn, this;
 		}
-		return f(t.prototype, {
+		return p(t.prototype, {
 			preventDefault: function() {
 				this.defaultPrevented = !0;
 				var e = this.nativeEvent;
@@ -1653,10 +1629,10 @@ var g = /* @__PURE__ */ o(((e) => {
 		},
 		defaultPrevented: 0,
 		isTrusted: 0
-	}, _n = hn(gn), vn = f({}, gn, {
+	}, _n = hn(gn), vn = p({}, gn, {
 		view: 0,
 		detail: 0
-	}), yn = hn(vn), bn, xn, Sn, Cn = f({}, vn, {
+	}), yn = hn(vn), bn, xn, Sn, Cn = p({}, vn, {
 		screenX: 0,
 		screenY: 0,
 		clientX: 0,
@@ -1679,13 +1655,13 @@ var g = /* @__PURE__ */ o(((e) => {
 		movementY: function(e) {
 			return "movementY" in e ? e.movementY : xn;
 		}
-	}), wn = hn(Cn), Tn = hn(f({}, Cn, { dataTransfer: 0 })), En = hn(f({}, vn, { relatedTarget: 0 })), Dn = hn(f({}, gn, {
+	}), wn = hn(Cn), Tn = hn(p({}, Cn, { dataTransfer: 0 })), En = hn(p({}, vn, { relatedTarget: 0 })), Dn = hn(p({}, gn, {
 		animationName: 0,
 		elapsedTime: 0,
 		pseudoElement: 0
-	})), On = hn(f({}, gn, { clipboardData: function(e) {
+	})), On = hn(p({}, gn, { clipboardData: function(e) {
 		return "clipboardData" in e ? e.clipboardData : window.clipboardData;
-	} })), kn = hn(f({}, gn, { data: 0 })), An = {
+	} })), kn = hn(p({}, gn, { data: 0 })), An = {
 		Esc: "Escape",
 		Spacebar: " ",
 		Left: "ArrowLeft",
@@ -1748,7 +1724,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	function Pn() {
 		return Nn;
 	}
-	var Fn = hn(f({}, vn, {
+	var Fn = hn(p({}, vn, {
 		key: function(e) {
 			if (e.key) {
 				var t = An[e.key] || e.key;
@@ -1774,7 +1750,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		which: function(e) {
 			return e.type === "keypress" ? fn(e) : e.type === "keydown" || e.type === "keyup" ? e.keyCode : 0;
 		}
-	})), In = hn(f({}, Cn, {
+	})), In = hn(p({}, Cn, {
 		pointerId: 0,
 		width: 0,
 		height: 0,
@@ -1785,7 +1761,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		twist: 0,
 		pointerType: 0,
 		isPrimary: 0
-	})), Ln = hn(f({}, vn, {
+	})), Ln = hn(p({}, vn, {
 		touches: 0,
 		targetTouches: 0,
 		changedTouches: 0,
@@ -1794,11 +1770,11 @@ var g = /* @__PURE__ */ o(((e) => {
 		ctrlKey: 0,
 		shiftKey: 0,
 		getModifierState: Pn
-	})), Rn = hn(f({}, gn, {
+	})), Rn = hn(p({}, gn, {
 		propertyName: 0,
 		elapsedTime: 0,
 		pseudoElement: 0
-	})), zn = hn(f({}, Cn, {
+	})), zn = hn(p({}, Cn, {
 		deltaX: function(e) {
 			return "deltaX" in e ? e.deltaX : "wheelDeltaX" in e ? -e.wheelDeltaX : 0;
 		},
@@ -1807,7 +1783,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		},
 		deltaZ: 0,
 		deltaMode: 0
-	})), Bn = hn(f({}, gn, {
+	})), Bn = hn(p({}, gn, {
 		newState: 0,
 		oldState: 0
 	})), Vn = [
@@ -1886,7 +1862,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		yd(e, 0);
 	}
 	function ar(e) {
-		if (Mt(L(e))) return e;
+		if (Mt(_t(e))) return e;
 	}
 	function or(e, t) {
 		if (e === "change") return t;
@@ -2076,7 +2052,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		var r = e.alternate;
 		r !== null && (r.lanes |= n);
 		for (var i = !1, a = e.return; a !== null;) a.childLanes |= n, r = a.alternate, r !== null && (r.childLanes |= n), a.tag === 22 && (e = a.stateNode, e === null || e._visibility & 1 || (i = !0)), e = a, a = a.return;
-		return e.tag === 3 ? (a = e.stateNode, i && t !== null && (i = 31 - Be(n), e = a.hiddenUpdates, r = e[i], r === null ? e[i] = [t] : r.push(t), t.lane = n | 536870912), a) : null;
+		return e.tag === 3 ? (a = e.stateNode, i && t !== null && (i = 31 - ze(n), e = a.hiddenUpdates, r = e[i], r === null ? e[i] = [t] : r.push(t), t.lane = n | 536870912), a) : null;
 	}
 	function ti(e) {
 		if (50 < du) throw du = 0, fu = null, Error(i(185));
@@ -2113,8 +2089,8 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (r = e, typeof e == "function") ai(e) && (s = 1);
 		else if (typeof e == "string") s = Uf(e, n, ue.current) ? 26 : e === "html" || e === "head" || e === "body" ? 27 : 5;
 		else a: switch (e) {
-			case ee: return e = ii(31, n, t, a), e.elementType = ee, e.lanes = o, e;
-			case v: return li(n.children, a, o, t);
+			case k: return e = ii(31, n, t, a), e.elementType = k, e.lanes = o, e;
+			case y: return li(n.children, a, o, t);
 			case b:
 				s = 8, a |= 24;
 				break;
@@ -2184,12 +2160,12 @@ var g = /* @__PURE__ */ o(((e) => {
 		yi[bi++] = Si, yi[bi++] = Ci, yi[bi++] = xi, xi = e;
 		var r = Si;
 		e = Ci;
-		var i = 32 - Be(r) - 1;
+		var i = 32 - ze(r) - 1;
 		r &= ~(1 << i), n += 1;
-		var a = 32 - Be(t) + i;
+		var a = 32 - ze(t) + i;
 		if (30 < a) {
 			var o = i - i % 5;
-			a = (r & (1 << o) - 1).toString(32), r >>= o, i -= o, Si = 1 << 32 - Be(t) + i | n << i | r, Ci = a + e;
+			a = (r & (1 << o) - 1).toString(32), r >>= o, i -= o, Si = 1 << 32 - ze(t) + i | n << i | r, Ci = a + e;
 		} else Si = 1 << a | n << i | r, Ci = e;
 	}
 	function Ei(e) {
@@ -2208,7 +2184,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function Fi(e) {
 		var t = e.stateNode, n = e.type, r = e.memoizedProps;
-		switch (t[lt] = e, t[ut] = r, n) {
+		switch (t[ct] = e, t[lt] = r, n) {
 			case "dialog":
 				Q("cancel", t), Q("close", t);
 				break;
@@ -2453,7 +2429,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	var pa = j.S;
 	j.S = function(e, t) {
-		eu = P(), typeof t == "object" && t && typeof t.then == "function" && ua(e, t), pa !== null && pa(e, t);
+		eu = I(), typeof t == "object" && t && typeof t.then == "function" && ua(e, t), pa !== null && pa(e, t);
 	};
 	var ma = ce(null);
 	function ha() {
@@ -2527,7 +2503,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		t = t.props.ref, e.ref = t === void 0 ? null : t;
 	}
 	function Ma(e, t) {
-		throw t.$$typeof === p ? Error(i(525)) : (e = Object.prototype.toString.call(t), Error(i(31, e === "[object Object]" ? "object with keys {" + Object.keys(t).join(", ") + "}" : e)));
+		throw t.$$typeof === h ? Error(i(525)) : (e = Object.prototype.toString.call(t), Error(i(31, e === "[object Object]" ? "object with keys {" + Object.keys(t).join(", ") + "}" : e)));
 	}
 	function Na(e) {
 		function t(t, n) {
@@ -2559,7 +2535,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 		function l(e, t, n, r) {
 			var i = n.type;
-			return i === v ? d(e, t, n.props.children, r, n.key) : t !== null && (t.elementType === i || typeof i == "object" && i && i.$$typeof === O && wa(i) === t.type) ? (t = a(t, n.props), ja(t, n), t.return = e, t) : (t = ci(n.type, n.key, n.props, null, e.mode, r), ja(t, n), t.return = e, t);
+			return i === y ? d(e, t, n.props.children, r, n.key) : t !== null && (t.elementType === i || typeof i == "object" && i && i.$$typeof === O && wa(i) === t.type) ? (t = a(t, n.props), ja(t, n), t.return = e, t) : (t = ci(n.type, n.key, n.props, null, e.mode, r), ja(t, n), t.return = e, t);
 		}
 		function u(e, t, n, r) {
 			return t === null || t.tag !== 4 || t.stateNode.containerInfo !== n.containerInfo || t.stateNode.implementation !== n.implementation ? (t = fi(n, e.mode, r), t.return = e, t) : (t = a(t, n.children || []), t.return = e, t);
@@ -2571,8 +2547,8 @@ var g = /* @__PURE__ */ o(((e) => {
 			if (typeof t == "string" && t !== "" || typeof t == "number" || typeof t == "bigint") return t = ui("" + t, e.mode, n), t.return = e, t;
 			if (typeof t == "object" && t) {
 				switch (t.$$typeof) {
-					case h: return n = ci(t.type, t.key, t.props, null, e.mode, n), ja(n, t), n.return = e, n;
-					case g: return t = fi(t, e.mode, n), t.return = e, t;
+					case _: return n = ci(t.type, t.key, t.props, null, e.mode, n), ja(n, t), n.return = e, n;
+					case v: return t = fi(t, e.mode, n), t.return = e, t;
 					case O: return t = wa(t), f(e, t, n);
 				}
 				if (ie(t) || ne(t)) return t = li(t, e.mode, n, null), t.return = e, t;
@@ -2587,8 +2563,8 @@ var g = /* @__PURE__ */ o(((e) => {
 			if (typeof n == "string" && n !== "" || typeof n == "number" || typeof n == "bigint") return i === null ? c(e, t, "" + n, r) : null;
 			if (typeof n == "object" && n) {
 				switch (n.$$typeof) {
-					case h: return n.key === i ? l(e, t, n, r) : null;
-					case g: return n.key === i ? u(e, t, n, r) : null;
+					case _: return n.key === i ? l(e, t, n, r) : null;
+					case v: return n.key === i ? u(e, t, n, r) : null;
 					case O: return n = wa(n), p(e, t, n, r);
 				}
 				if (ie(n) || ne(n)) return i === null ? d(e, t, n, r, null) : null;
@@ -2602,8 +2578,8 @@ var g = /* @__PURE__ */ o(((e) => {
 			if (typeof r == "string" && r !== "" || typeof r == "number" || typeof r == "bigint") return e = e.get(n) || null, c(t, e, "" + r, i);
 			if (typeof r == "object" && r) {
 				switch (r.$$typeof) {
-					case h: return e = e.get(r.key === null ? n : r.key) || null, l(t, e, r, i);
-					case g: return e = e.get(r.key === null ? n : r.key) || null, u(t, e, r, i);
+					case _: return e = e.get(r.key === null ? n : r.key) || null, l(t, e, r, i);
+					case v: return e = e.get(r.key === null ? n : r.key) || null, u(t, e, r, i);
 					case O: return r = wa(r), m(e, t, n, r, i);
 				}
 				if (ie(r) || ne(r)) return e = e.get(n) || null, d(t, e, r, i, null);
@@ -2613,7 +2589,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			}
 			return null;
 		}
-		function _(i, a, s, c) {
+		function h(i, a, s, c) {
 			for (var l = null, u = null, d = a, h = a = 0, g = null; d !== null && h < s.length; h++) {
 				d.index > h ? (g = d, d = null) : g = d.sibling;
 				var _ = p(i, d, s[h], c);
@@ -2633,7 +2609,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				return t(i, e);
 			}), U && wi(i, h), l;
 		}
-		function y(a, s, c, l) {
+		function g(a, s, c, l) {
 			if (c == null) throw Error(i(151));
 			for (var u = null, d = null, h = s, g = s = 0, _ = null, v = c.next(); h !== null && !v.done; g++, v = c.next()) {
 				h.index > g ? (_ = h, h = null) : _ = h.sibling;
@@ -2655,13 +2631,13 @@ var g = /* @__PURE__ */ o(((e) => {
 			}), U && wi(a, g), u;
 		}
 		function b(e, r, o, c) {
-			if (typeof o == "object" && o && o.type === v && o.key === null && (o = o.props.children), typeof o == "object" && o) {
+			if (typeof o == "object" && o && o.type === y && o.key === null && (o = o.props.children), typeof o == "object" && o) {
 				switch (o.$$typeof) {
-					case h:
+					case _:
 						a: {
 							for (var l = o.key; r !== null;) {
 								if (r.key === l) {
-									if (l = o.type, l === v) {
+									if (l = o.type, l === y) {
 										if (r.tag === 7) {
 											n(e, r.sibling), c = a(r, o.props.children), c.return = e, e = c;
 											break a;
@@ -2675,10 +2651,10 @@ var g = /* @__PURE__ */ o(((e) => {
 								}
 								t(e, r), r = r.sibling;
 							}
-							o.type === v ? (c = li(o.props.children, e.mode, c, o.key), c.return = e, e = c) : (c = ci(o.type, o.key, o.props, null, e.mode, c), ja(c, o), c.return = e, e = c);
+							o.type === y ? (c = li(o.props.children, e.mode, c, o.key), c.return = e, e = c) : (c = ci(o.type, o.key, o.props, null, e.mode, c), ja(c, o), c.return = e, e = c);
 						}
 						return s(e);
-					case g:
+					case v:
 						a: {
 							for (l = o.key; r !== null;) {
 								if (r.key === l) {
@@ -2696,10 +2672,10 @@ var g = /* @__PURE__ */ o(((e) => {
 						return s(e);
 					case O: return o = wa(o), b(e, r, o, c);
 				}
-				if (ie(o)) return _(e, r, o, c);
+				if (ie(o)) return h(e, r, o, c);
 				if (ne(o)) {
 					if (l = ne(o), typeof l != "function") throw Error(i(150));
-					return o = l.call(o), y(e, r, o, c);
+					return o = l.call(o), g(e, r, o, c);
 				}
 				if (typeof o.then == "function") return b(e, r, Aa(o), c);
 				if (o.$$typeof === C) return b(e, r, Qi(e, o), c);
@@ -2763,7 +2739,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	function Va(e, t, n) {
 		if (t = t.updateQueue, t !== null && (t = t.shared, n & 4194048)) {
 			var r = t.lanes;
-			r &= e.pendingLanes, n |= r, t.lanes = n, nt(e, n);
+			r &= e.pendingLanes, n |= r, t.lanes = n, tt(e, n);
 		}
 	}
 	function Ha(e, t) {
@@ -2815,9 +2791,9 @@ var g = /* @__PURE__ */ o(((e) => {
 			var d = i.baseState;
 			o = 0, u = l = c = null, s = a;
 			do {
-				var p = s.lane & -536870913, m = p !== s.lane;
-				if (m ? (Y & p) === p : (r & p) === p) {
-					p !== 0 && p === ca && (Ua = !0), u !== null && (u = u.next = {
+				var f = s.lane & -536870913, m = f !== s.lane;
+				if (m ? (Y & f) === f : (r & f) === f) {
+					f !== 0 && f === ca && (Ua = !0), u !== null && (u = u.next = {
 						lane: 0,
 						tag: s.tag,
 						payload: s.payload,
@@ -2826,32 +2802,32 @@ var g = /* @__PURE__ */ o(((e) => {
 					});
 					a: {
 						var h = e, g = s;
-						p = t;
+						f = t;
 						var _ = n;
 						switch (g.tag) {
 							case 1:
 								if (h = g.payload, typeof h == "function") {
-									d = h.call(_, d, p);
+									d = h.call(_, d, f);
 									break a;
 								}
 								d = h;
 								break a;
 							case 3: h.flags = h.flags & -65537 | 128;
 							case 0:
-								if (h = g.payload, p = typeof h == "function" ? h.call(_, d, p) : h, p == null) break a;
-								d = f({}, d, p);
+								if (h = g.payload, f = typeof h == "function" ? h.call(_, d, f) : h, f == null) break a;
+								d = p({}, d, f);
 								break a;
 							case 2: Ia = !0;
 						}
 					}
-					p = s.callback, p !== null && (e.flags |= 64, m && (e.flags |= 8192), m = i.callbacks, m === null ? i.callbacks = [p] : m.push(p));
+					f = s.callback, f !== null && (e.flags |= 64, m && (e.flags |= 8192), m = i.callbacks, m === null ? i.callbacks = [f] : m.push(f));
 				} else m = {
-					lane: p,
+					lane: f,
 					tag: s.tag,
 					payload: s.payload,
 					callback: s.callback,
 					next: null
-				}, u === null ? (l = u = m, c = d) : u = u.next = m, o |= p;
+				}, u === null ? (l = u = m, c = d) : u = u.next = m, o |= f;
 				if (s = s.next, s === null) {
 					if (s = i.shared.pending, s === null) break;
 					m = s, s = m.next, m.next = null, i.lastBaseUpdate = m, i.shared.pending = null;
@@ -3030,7 +3006,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (t ??= {
 			data: [],
 			index: 0
-		}, n === null && (n = ko(), W.updateQueue = n), n.memoCache = t, n = t.data[t.index], n === void 0) for (n = t.data[t.index] = Array(e), r = 0; r < e; r++) n[r] = te;
+		}, n === null && (n = ko(), W.updateQueue = n), n.memoCache = t, n = t.data[t.index], n === void 0) for (n = t.data[t.index] = Array(e), r = 0; r < e; r++) n[r] = ee;
 		return t.index++, n;
 	}
 	function No(e, t) {
@@ -3158,11 +3134,11 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (typeof e == "function") {
 			var n = e;
 			if (e = n(), po) {
-				ze(!0);
+				Re(!0);
 				try {
 					n();
 				} finally {
-					ze(!1);
+					Re(!1);
 				}
 			}
 		}
@@ -3399,11 +3375,11 @@ var g = /* @__PURE__ */ o(((e) => {
 		var r = n.memoizedState;
 		if (t !== null && yo(t, r[1])) return r[0];
 		if (r = e(), po) {
-			ze(!0);
+			Re(!0);
 			try {
 				e();
 			} finally {
-				ze(!1);
+				Re(!1);
 			}
 		}
 		return n.memoizedState = [r, t], r;
@@ -3559,7 +3535,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	function Fs(e, t, n) {
 		if (n & 4194048) {
 			var r = t.lanes;
-			r &= e.pendingLanes, n |= r, t.lanes = n, nt(e, n);
+			r &= e.pendingLanes, n |= r, t.lanes = n, tt(e, n);
 		}
 	}
 	var Is = {
@@ -3610,11 +3586,11 @@ var g = /* @__PURE__ */ o(((e) => {
 			t = t === void 0 ? null : t;
 			var r = e();
 			if (po) {
-				ze(!0);
+				Re(!0);
 				try {
 					e();
 				} finally {
-					ze(!1);
+					Re(!1);
 				}
 			}
 			return n.memoizedState = [r, t], r;
@@ -3624,11 +3600,11 @@ var g = /* @__PURE__ */ o(((e) => {
 			if (n !== void 0) {
 				var i = n(t);
 				if (po) {
-					ze(!0);
+					Re(!0);
 					try {
 						n(t);
 					} finally {
-						ze(!1);
+						Re(!1);
 					}
 				}
 			} else i = t;
@@ -3677,7 +3653,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			var e = Do(), t = q.identifierPrefix;
 			if (U) {
 				var n = Ci, r = Si;
-				n = (r & ~(1 << 32 - Be(r) - 1)).toString(32) + n, t = "_" + t + "R_" + n, n = mo++, 0 < n && (t += "H" + n.toString(32)), t += "_";
+				n = (r & ~(1 << 32 - ze(r) - 1)).toString(32) + n, t = "_" + t + "R_" + n, n = mo++, 0 < n && (t += "H" + n.toString(32)), t += "_";
 			} else n = _o++, t = "_" + t + "r_" + n.toString(32) + "_";
 			return e.memoizedState = t;
 		},
@@ -3780,7 +3756,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	};
 	zs.useEffectEvent = us;
 	function Bs(e, t, n, r) {
-		t = e.memoizedState, n = n(r, t), n = n == null ? t : f({}, t, n), e.memoizedState = n, e.lanes === 0 && (e.updateQueue.baseState = n);
+		t = e.memoizedState, n = n(r, t), n = n == null ? t : p({}, t, n), e.memoizedState = n, e.lanes === 0 && (e.updateQueue.baseState = n);
 	}
 	var Vs = {
 		enqueueSetState: function(e, t, n) {
@@ -3808,7 +3784,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	function Ws(e, t) {
 		var n = t;
 		if ("ref" in t) for (var r in n = {}, t) r !== "ref" && (n[r] = t[r]);
-		if (e = e.defaultProps) for (var i in n === t && (n = f({}, n)), e) n[i] === void 0 && (n[i] = e[i]);
+		if (e = e.defaultProps) for (var i in n === t && (n = p({}, n)), e) n[i] === void 0 && (n[i] = e[i]);
 		return n;
 	}
 	function Gs(e) {
@@ -4007,7 +3983,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				else if (t.memoizedState !== null) t.child = e.child, t.flags |= 128, t = null;
 				else throw Error(i(558));
 			} else if (tc || Ji(e, t, n, !1), a = (n & e.childLanes) !== 0, tc || a) {
-				if (r = q, r !== null && (s = rt(r, n), s !== 0 && s !== o.retryLane)) throw o.retryLane = s, $r(e, s), hu(r, e, s), ec;
+				if (r = q, r !== null && (s = nt(r, n), s !== 0 && s !== o.retryLane)) throw o.retryLane = s, $r(e, s), hu(r, e, s), ec;
 				Du(), t = uc(e, t, n);
 			} else e = o.treeContext, Ai = cf(s.nextSibling), ki = t, U = !0, ji = null, Mi = !1, e !== null && Oi(t, e), t = lc(t, r), t.flags |= 4096;
 			return t;
@@ -4105,7 +4081,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					stack: null
 				}), t = Cc(e, t, n);
 			} else if (tc || Ji(e, t, n, !1), s = (n & e.childLanes) !== 0, tc || s) {
-				if (s = q, s !== null && (r = rt(s, n), r !== 0 && r !== l.retryLane)) throw l.retryLane = r, $r(e, r), hu(s, e, r), ec;
+				if (s = q, s !== null && (r = nt(s, n), r !== 0 && r !== l.retryLane)) throw l.retryLane = r, $r(e, r), hu(s, e, r), ec;
 				af(c) || Du(), t = Cc(e, t, n);
 			} else af(c) ? (t.flags |= 192, t.child = e.child, t = null) : (e = l.treeContext, Ai = cf(c.nextSibling), ki = t, U = !0, ji = null, Mi = !1, e !== null && Oi(t, e), t = xc(t, r.children), t.flags |= 4096);
 			return t;
@@ -4314,7 +4290,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					t = t.child;
 				}
 				return t;
-			case 26: return fc(e, t), e === null ? (n = kf(t.type, null, t.pendingProps, null)) ? t.memoizedState = n : U || (n = t.type, e = t.pendingProps, r = Bd(fe.current).createElement(n), r[lt] = t, r[ut] = e, Pd(r, n, e), R(r), t.stateNode = r) : t.memoizedState = kf(t.type, e.memoizedProps, t.pendingProps, e.memoizedState), null;
+			case 26: return fc(e, t), e === null ? (n = kf(t.type, null, t.pendingProps, null)) ? t.memoizedState = n : U || (n = t.type, e = t.pendingProps, r = Bd(fe.current).createElement(n), r[ct] = t, r[lt] = e, Pd(r, n, e), B(r), t.stateNode = r) : t.memoizedState = kf(t.type, e.memoizedProps, t.pendingProps, e.memoizedState), null;
 			case 27: return ge(t), e === null && U && (r = t.stateNode = ff(t.type, t.pendingProps, fe.current), ki = t, Mi = !0, a = Ai, Zd(t.type) ? (lf = a, Ai = cf(r.firstChild)) : Ai = a), nc(e, t, t.pendingProps.children, n), fc(e, t), e === null && (t.flags |= 4194304), t.child;
 			case 5: return e === null && U && ((a = r = Ai) && (r = tf(r, t.type, t.pendingProps, Mi), r === null ? a = !1 : (t.stateNode = r, ki = t, Ai = cf(r.firstChild), Mi = !1, a = !0)), a || Pi(t)), ge(t), a = t.type, o = t.pendingProps, s = e === null ? null : e.memoizedProps, r = o.children, Ud(a, o) ? r = null : s !== null && Ud(a, s) && (t.flags |= 32), t.memoizedState !== null && (a = bo(e, t, Co, null, null, n), Qf._currentValue = a), fc(e, t), nc(e, t, r, n), t.child;
 			case 6: return e === null && U && ((e = n = Ai) && (n = nf(n, t.pendingProps, Mi), n === null ? e = !1 : (t.stateNode = n, ki = t, Ai = null, e = !0)), e || Pi(t)), null;
@@ -4362,7 +4338,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 	}
 	function Pc(e, t) {
-		t !== null && (e.flags |= 4), e.flags & 16384 && (t = e.tag === 22 ? 536870912 : Ze(), e.lanes |= t, Yl |= t);
+		t !== null && (e.flags |= 4), e.flags & 16384 && (t = e.tag === 22 ? 536870912 : Xe(), e.lanes |= t, Yl |= t);
 	}
 	function Fc(e, t) {
 		if (!U) switch (e.tailMode) {
@@ -4443,7 +4419,7 @@ var g = /* @__PURE__ */ o(((e) => {
 								default: o = typeof r.is == "string" ? s.createElement(a, { is: r.is }) : s.createElement(a);
 							}
 						}
-						o[lt] = t, o[ut] = r;
+						o[ct] = t, o[lt] = r;
 						a: for (s = t.child; s !== null;) {
 							if (s.tag === 5 || s.tag === 6) o.appendChild(s.stateNode);
 							else if (s.tag !== 4 && s.tag !== 27 && s.child !== null) {
@@ -4483,8 +4459,8 @@ var g = /* @__PURE__ */ o(((e) => {
 							case 27:
 							case 5: r = a.memoizedProps;
 						}
-						e[lt] = t, e = !!(e.nodeValue === n || r !== null && !0 === r.suppressHydrationWarning || Md(e.nodeValue, n)), e || Pi(t, !0);
-					} else e = Bd(e).createTextNode(r), e[lt] = t, t.stateNode = e;
+						e[ct] = t, e = !!(e.nodeValue === n || r !== null && !0 === r.suppressHydrationWarning || Md(e.nodeValue, n)), e || Pi(t, !0);
+					} else e = Bd(e).createTextNode(r), e[ct] = t, t.stateNode = e;
 				}
 				return Ic(t), null;
 			case 31:
@@ -4493,7 +4469,7 @@ var g = /* @__PURE__ */ o(((e) => {
 						if (e === null) {
 							if (!r) throw Error(i(318));
 							if (e = t.memoizedState, e = e === null ? null : e.dehydrated, !e) throw Error(i(557));
-							e[lt] = t;
+							e[ct] = t;
 						} else Ri(), !(t.flags & 128) && (t.memoizedState = null), t.flags |= 4;
 						Ic(t), e = !1;
 					} else n = zi(), e !== null && e.memoizedState !== null && (e.memoizedState.hydrationErrors = n), e = !0;
@@ -4507,7 +4483,7 @@ var g = /* @__PURE__ */ o(((e) => {
 						if (e === null) {
 							if (!a) throw Error(i(318));
 							if (a = t.memoizedState, a = a === null ? null : a.dehydrated, !a) throw Error(i(317));
-							a[lt] = t;
+							a[ct] = t;
 						} else Ri(), !(t.flags & 128) && (t.memoizedState = null), t.flags |= 4;
 						Ic(t), a = !1;
 					} else a = zi(), e !== null && e.memoizedState !== null && (e.memoizedState.hydrationErrors = a), a = !0;
@@ -4528,17 +4504,17 @@ var g = /* @__PURE__ */ o(((e) => {
 							}
 							e = e.sibling;
 						}
-						r.tail !== null && P() > tu && (t.flags |= 128, a = !0, Fc(r, !1), t.lanes = 4194304);
+						r.tail !== null && I() > tu && (t.flags |= 128, a = !0, Fc(r, !1), t.lanes = 4194304);
 					}
 				} else {
 					if (!a) {
 						if (e = so(o), e !== null) {
 							if (t.flags |= 128, a = !0, e = e.updateQueue, t.updateQueue = e, Pc(t, e), Fc(r, !0), r.tail === null && r.tailMode === "hidden" && !o.alternate && !U) return Ic(t), null;
-						} else 2 * P() - r.renderingStartTime > tu && n !== 536870912 && (t.flags |= 128, a = !0, Fc(r, !1), t.lanes = 4194304);
+						} else 2 * I() - r.renderingStartTime > tu && n !== 536870912 && (t.flags |= 128, a = !0, Fc(r, !1), t.lanes = 4194304);
 					}
 					r.isBackwards ? (o.sibling = t.child, t.child = o) : (e = r.last, e === null ? t.child = o : e.sibling = o, r.last = o);
 				}
-				return r.tail === null ? (Ic(t), null) : (e = r.tail, r.rendering = e, r.tail = e.sibling, r.renderingStartTime = P(), e.sibling = null, n = oo.current, N(oo, a ? n & 1 | 2 : n & 1), U && wi(t, r.treeForkCount), e);
+				return r.tail === null ? (Ic(t), null) : (e = r.tail, r.rendering = e, r.tail = e.sibling, r.renderingStartTime = I(), e.sibling = null, n = oo.current, N(oo, a ? n & 1 | 2 : n & 1), U && wi(t, r.treeForkCount), e);
 			case 22:
 			case 23: return ao(t), Qa(), r = t.memoizedState !== null, e === null ? r && (t.flags |= 8192) : e.memoizedState !== null !== r && (t.flags |= 8192), r ? n & 536870912 && !(t.flags & 128) && (Ic(t), t.subtreeFlags & 6 && (t.flags |= 8192)) : Ic(t), n = t.updateQueue, n !== null && Pc(t, n.retryQueue), n = null, e !== null && e.memoizedState !== null && e.memoizedState.cachePool !== null && (n = e.memoizedState.cachePool.pool), r = null, t.memoizedState !== null && t.memoizedState.cachePool !== null && (r = t.memoizedState.cachePool.pool), r !== n && (t.flags |= 2048), e !== null && le(ma), null;
 			case 24: return n = null, e !== null && (n = e.memoizedState.cache), t.memoizedState.cache !== n && (t.flags |= 2048), Gi(ra), Ic(t), null;
@@ -4730,7 +4706,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	function qc(e, t, n) {
 		try {
 			var r = e.stateNode;
-			Fd(r, e.type, n, t), r[ut] = t;
+			Fd(r, e.type, n, t), r[lt] = t;
 		} catch (t) {
 			Z(e, e.return, t);
 		}
@@ -4765,7 +4741,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		var t = e.stateNode, n = e.memoizedProps;
 		try {
 			for (var r = e.type, i = t.attributes; i.length;) t.removeAttributeNode(i[0]);
-			Pd(t, r, n), t[lt] = e, t[ut] = n;
+			Pd(t, r, n), t[ct] = e, t[lt] = n;
 		} catch (t) {
 			Z(e, e.return, t);
 		}
@@ -4931,15 +4907,15 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function ol(e) {
 		var t = e.alternate;
-		t !== null && (e.alternate = null, ol(t)), e.child = null, e.deletions = null, e.sibling = null, e.tag === 5 && (t = e.stateNode, t !== null && I(t)), e.stateNode = null, e.return = null, e.dependencies = null, e.memoizedProps = null, e.memoizedState = null, e.pendingProps = null, e.stateNode = null, e.updateQueue = null;
+		t !== null && (e.alternate = null, ol(t)), e.child = null, e.deletions = null, e.sibling = null, e.tag === 5 && (t = e.stateNode, t !== null && ht(t)), e.stateNode = null, e.return = null, e.dependencies = null, e.memoizedProps = null, e.memoizedState = null, e.pendingProps = null, e.stateNode = null, e.updateQueue = null;
 	}
 	var sl = null, cl = !1;
 	function ll(e, t, n) {
 		for (n = n.child; n !== null;) ul(e, t, n), n = n.sibling;
 	}
 	function ul(e, t, n) {
-		if (Re && typeof Re.onCommitFiberUnmount == "function") try {
-			Re.onCommitFiberUnmount(Le, n);
+		if (Le && typeof Le.onCommitFiberUnmount == "function") try {
+			Le.onCommitFiberUnmount(Ie, n);
 		} catch {}
 		switch (n.tag) {
 			case 26:
@@ -5078,7 +5054,7 @@ var g = /* @__PURE__ */ o(((e) => {
 									r = e.type, n = e.memoizedProps, a = a.ownerDocument || a;
 									b: switch (r) {
 										case "title":
-											o = a.getElementsByTagName("title")[0], (!o || o[gt] || o[lt] || o.namespaceURI === "http://www.w3.org/2000/svg" || o.hasAttribute("itemprop")) && (o = a.createElement(r), a.head.insertBefore(o, a.querySelector("head > title"))), Pd(o, r, n), o[lt] = e, R(o), r = o;
+											o = a.getElementsByTagName("title")[0], (!o || o[mt] || o[ct] || o.namespaceURI === "http://www.w3.org/2000/svg" || o.hasAttribute("itemprop")) && (o = a.createElement(r), a.head.insertBefore(o, a.querySelector("head > title"))), Pd(o, r, n), o[ct] = e, B(o), r = o;
 											break a;
 										case "link":
 											var s = Vf("link", "href", a).get(r + (n.href || ""));
@@ -5101,7 +5077,7 @@ var g = /* @__PURE__ */ o(((e) => {
 											break;
 										default: throw Error(i(468, r));
 									}
-									o[lt] = e, R(o), r = o;
+									o[ct] = e, B(o), r = o;
 								}
 								e.stateNode = r;
 							} else Hf(a, e.type, e.stateNode);
@@ -5152,7 +5128,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				hl(t, e), vl(e), r & 4 && (r = e.updateQueue, r !== null && (e.updateQueue = null, ml(e, r)));
 				break;
 			case 13:
-				hl(t, e), vl(e), e.child.flags & 8192 && e.memoizedState !== null != (n !== null && n.memoizedState !== null) && ($l = P()), r & 4 && (r = e.updateQueue, r !== null && (e.updateQueue = null, ml(e, r)));
+				hl(t, e), vl(e), e.child.flags & 8192 && e.memoizedState !== null != (n !== null && n.memoizedState !== null) && ($l = I()), r & 4 && (r = e.updateQueue, r !== null && (e.updateQueue = null, ml(e, r)));
 				break;
 			case 22:
 				a = e.memoizedState !== null;
@@ -5555,23 +5531,23 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 	}, Rl = typeof WeakMap == "function" ? WeakMap : Map, K = 0, q = null, J = null, Y = 0, X = 0, zl = null, Bl = !1, Vl = !1, Hl = !1, Ul = 0, Wl = 0, Gl = 0, Kl = 0, ql = 0, Jl = 0, Yl = 0, Xl = null, Zl = null, Ql = !1, $l = 0, eu = 0, tu = Infinity, nu = null, ru = null, iu = 0, au = null, ou = null, su = 0, cu = 0, lu = null, uu = null, du = 0, fu = null;
 	function pu() {
-		return K & 2 && Y !== 0 ? Y & -Y : j.T === null ? ot() : dd();
+		return K & 2 && Y !== 0 ? Y & -Y : j.T === null ? at() : dd();
 	}
 	function mu() {
 		if (Jl === 0) {
 			if (!(Y & 536870912) || U) {
-				var e = Ge;
-				Ge <<= 1, !(Ge & 3932160) && (Ge = 262144), Jl = e;
+				var e = We;
+				We <<= 1, !(We & 3932160) && (We = 262144), Jl = e;
 			} else Jl = 536870912;
 		}
 		return e = $a.current, e !== null && (e.flags |= 32), Jl;
 	}
 	function hu(e, t, n) {
-		(e === q && (X === 2 || X === 9) || e.cancelPendingCommit !== null) && (Su(e, 0), yu(e, Y, Jl, !1)), $e(e, n), K & 2 && e === q || (e === q && (!(K & 2) && (Kl |= n), Wl === 4 && yu(e, Y, Jl, !1)), rd(e));
+		(e === q && (X === 2 || X === 9) || e.cancelPendingCommit !== null) && (Su(e, 0), yu(e, Y, Jl, !1)), Qe(e, n), K & 2 && e === q || (e === q && (!(K & 2) && (Kl |= n), Wl === 4 && yu(e, Y, Jl, !1)), rd(e));
 	}
 	function gu(e, t, n) {
 		if (K & 6) throw Error(i(327));
-		var r = !n && !(t & 127) && (t & e.expiredLanes) === 0 || Ye(e, t), a = r ? Au(e, t) : Ou(e, t, !0), o = r;
+		var r = !n && !(t & 127) && (t & e.expiredLanes) === 0 || Je(e, t), a = r ? Au(e, t) : Ou(e, t, !0), o = r;
 		do {
 			if (a === 0) {
 				Vl && !r && yu(e, t, 0, !1);
@@ -5619,8 +5595,8 @@ var g = /* @__PURE__ */ o(((e) => {
 						case 5: break;
 						default: throw Error(i(329));
 					}
-					if ((t & 62914560) === t && (a = $l + 300 - P(), 10 < a)) {
-						if (yu(r, t, Jl, !Bl), Je(r, 0, !0) !== 0) break a;
+					if ((t & 62914560) === t && (a = $l + 300 - I(), 10 < a)) {
+						if (yu(r, t, Jl, !Bl), qe(r, 0, !0) !== 0) break a;
 						su = t, r.timeoutHandle = Kd(_u.bind(null, r, n, Zl, nu, Ql, t, Jl, Kl, Yl, Bl, o, "Throttled", -0, 0), a);
 						break a;
 					}
@@ -5643,7 +5619,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				waitingForViewTransition: !1,
 				unsuspend: Yt
 			}, jl(t, a, d);
-			var m = (a & 62914560) === a ? $l - P() : (a & 4194048) === a ? eu - P() : 0;
+			var m = (a & 62914560) === a ? $l - I() : (a & 4194048) === a ? eu - I() : 0;
 			if (m = qf(d, m), m !== null) {
 				su = a, e.cancelPendingCommit = m(Lu.bind(null, e, t, a, n, r, i, o, s, c, u, d, null, f, p)), yu(e, a, o, !l);
 				return;
@@ -5678,10 +5654,10 @@ var g = /* @__PURE__ */ o(((e) => {
 	function yu(e, t, n, r) {
 		t &= ~ql, t &= ~Kl, e.suspendedLanes |= t, e.pingedLanes &= ~t, r && (e.warmLanes |= t), r = e.expirationTimes;
 		for (var i = t; 0 < i;) {
-			var a = 31 - Be(i), o = 1 << a;
+			var a = 31 - ze(i), o = 1 << a;
 			r[a] = -1, i &= ~o;
 		}
-		n !== 0 && tt(e, n, t);
+		n !== 0 && et(e, n, t);
 	}
 	function bu() {
 		return K & 6 ? !0 : (id(0, !1), !1);
@@ -5696,10 +5672,10 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function Su(e, t) {
 		var n = e.timeoutHandle;
-		n !== -1 && (e.timeoutHandle = -1, qd(n)), n = e.cancelPendingCommit, n !== null && (e.cancelPendingCommit = null, n()), su = 0, xu(), q = e, J = n = oi(e.current, null), Y = t, X = 0, zl = null, Bl = !1, Vl = Ye(e, t), Hl = !1, Yl = Jl = ql = Kl = Gl = Wl = 0, Zl = Xl = null, Ql = !1, t & 8 && (t |= t & 32);
+		n !== -1 && (e.timeoutHandle = -1, qd(n)), n = e.cancelPendingCommit, n !== null && (e.cancelPendingCommit = null, n()), su = 0, xu(), q = e, J = n = oi(e.current, null), Y = t, X = 0, zl = null, Bl = !1, Vl = Je(e, t), Hl = !1, Yl = Jl = ql = Kl = Gl = Wl = 0, Zl = Xl = null, Ql = !1, t & 8 && (t |= t & 32);
 		var r = e.entangledLanes;
 		if (r !== 0) for (e = e.entanglements, r &= t; 0 < r;) {
-			var i = 31 - Be(r), a = 1 << i;
+			var i = 31 - ze(r), a = 1 << i;
 			t |= e[i], r &= ~a;
 		}
 		return Ul = t, Xr(), n;
@@ -5765,7 +5741,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		var n = K;
 		K |= 2;
 		var r = Tu(), a = Eu();
-		q !== e || Y !== t ? (nu = null, tu = P() + 500, Su(e, t)) : Vl = Ye(e, t);
+		q !== e || Y !== t ? (nu = null, tu = I() + 500, Su(e, t)) : Vl = Je(e, t);
 		a: do
 			try {
 				if (X !== 0 && J !== null) {
@@ -5832,7 +5808,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		return Ui = Hi = null, j.H = r, j.A = a, K = n, J === null ? (q = null, Y = 0, Xr(), Wl) : 0;
 	}
 	function ju() {
-		for (; J !== null && !Oe();) Mu(J);
+		for (; J !== null && !P();) Mu(J);
 	}
 	function Mu(e) {
 		var t = Ac(e.alternate, e, Ul);
@@ -5912,7 +5888,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (K & 6) throw Error(i(327));
 		if (t !== null) {
 			if (t === e.current) throw Error(i(177));
-			if (o = t.lanes | t.childLanes, o |= Yr, et(e, n, o, s, c, l), e === q && (J = q = null, Y = 0), ou = t, au = e, su = n, cu = o, lu = a, uu = r, t.subtreeFlags & 10256 || t.flags & 10256 ? (e.callbackNode = null, e.callbackPriority = 0, Xu(Me, function() {
+			if (o = t.lanes | t.childLanes, o |= Yr, $e(e, n, o, s, c, l), e === q && (J = q = null, Y = 0), ou = t, au = e, su = n, cu = o, lu = a, uu = r, t.subtreeFlags & 10256 || t.flags & 10256 ? (e.callbackNode = null, e.callbackPriority = 0, Xu(je, function() {
 				return Uu(), null;
 			})) : (e.callbackNode = null, e.callbackPriority = 0), r = !!(t.flags & 13878), t.subtreeFlags & 13878 || r) {
 				r = j.T, j.T = null, a = M.p, M.p = 2, s = K, K |= 4;
@@ -5994,12 +5970,12 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function Bu() {
 		if (iu === 4 || iu === 3) {
-			iu = 0, ke();
+			iu = 0, F();
 			var e = au, t = ou, n = su, r = uu;
 			t.subtreeFlags & 10256 || t.flags & 10256 ? iu = 5 : (iu = 0, ou = au = null, Vu(e, e.pendingLanes));
 			var i = e.pendingLanes;
-			if (i === 0 && (ru = null), at(n), t = t.stateNode, Re && typeof Re.onCommitFiberRoot == "function") try {
-				Re.onCommitFiberRoot(Le, t, void 0, (t.current.flags & 128) == 128);
+			if (i === 0 && (ru = null), it(n), t = t.stateNode, Le && typeof Le.onCommitFiberRoot == "function") try {
+				Le.onCommitFiberRoot(Ie, t, void 0, (t.current.flags & 128) == 128);
 			} catch {}
 			if (r !== null) {
 				t = j.T, i = M.p, M.p = 2, j.T = null;
@@ -6025,14 +6001,14 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (iu !== 5) return !1;
 		var e = au, t = cu;
 		cu = 0;
-		var n = at(su), r = j.T, a = M.p;
+		var n = it(su), r = j.T, a = M.p;
 		try {
 			M.p = 32 > n ? 32 : n, j.T = null, n = lu, lu = null;
 			var o = au, s = su;
 			if (iu = 0, ou = au = null, su = 0, K & 6) throw Error(i(331));
 			var c = K;
-			if (K |= 4, Pl(o.current), El(o, o.current, s, n), K = c, id(0, !1), Re && typeof Re.onPostCommitFiberRoot == "function") try {
-				Re.onPostCommitFiberRoot(Le, o);
+			if (K |= 4, Pl(o.current), El(o, o.current, s, n), K = c, id(0, !1), Le && typeof Le.onPostCommitFiberRoot == "function") try {
+				Le.onPostCommitFiberRoot(Ie, o);
 			} catch {}
 			return !0;
 		} finally {
@@ -6040,7 +6016,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 	}
 	function Wu(e, t, n) {
-		t = mi(n, t), t = Xs(e.stateNode, t, 2), e = Ba(e, t, 2), e !== null && ($e(e, 2), rd(e));
+		t = mi(n, t), t = Xs(e.stateNode, t, 2), e = Ba(e, t, 2), e !== null && (Qe(e, 2), rd(e));
 	}
 	function Z(e, t, n) {
 		if (e.tag === 3) Wu(e, e, n);
@@ -6052,7 +6028,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			if (t.tag === 1) {
 				var r = t.stateNode;
 				if (typeof t.type.getDerivedStateFromError == "function" || typeof r.componentDidCatch == "function" && (ru === null || !ru.has(r))) {
-					e = mi(n, e), n = Zs(2), r = Ba(t, n, 2), r !== null && (Qs(n, r, t, e), $e(r, 2), rd(r));
+					e = mi(n, e), n = Zs(2), r = Ba(t, n, 2), r !== null && (Qs(n, r, t, e), Qe(r, 2), rd(r));
 					break;
 				}
 			}
@@ -6070,10 +6046,10 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function Ku(e, t, n) {
 		var r = e.pingCache;
-		r !== null && r.delete(t), e.pingedLanes |= e.suspendedLanes & n, e.warmLanes &= ~n, q === e && (Y & n) === n && (Wl === 4 || Wl === 3 && (Y & 62914560) === Y && 300 > P() - $l ? !(K & 2) && Su(e, 0) : ql |= n, Yl === Y && (Yl = 0)), rd(e);
+		r !== null && r.delete(t), e.pingedLanes |= e.suspendedLanes & n, e.warmLanes &= ~n, q === e && (Y & n) === n && (Wl === 4 || Wl === 3 && (Y & 62914560) === Y && 300 > I() - $l ? !(K & 2) && Su(e, 0) : ql |= n, Yl === Y && (Yl = 0)), rd(e);
 	}
 	function qu(e, t) {
-		t === 0 && (t = Ze()), e = $r(e, t), e !== null && ($e(e, t), rd(e));
+		t === 0 && (t = Xe()), e = $r(e, t), e !== null && (Qe(e, t), rd(e));
 	}
 	function Ju(e) {
 		var t = e.memoizedState, n = 0;
@@ -6115,10 +6091,10 @@ var g = /* @__PURE__ */ o(((e) => {
 							if (i === 0) var a = 0;
 							else {
 								var o = r.suspendedLanes, s = r.pingedLanes;
-								a = (1 << 31 - Be(42 | e) + 1) - 1, a &= i & ~(o & ~s), a = a & 201326741 ? a & 201326741 | 1 : a ? a | 2 : 0;
+								a = (1 << 31 - ze(42 | e) + 1) - 1, a &= i & ~(o & ~s), a = a & 201326741 ? a & 201326741 | 1 : a ? a | 2 : 0;
 							}
 							a !== 0 && (n = !0, ld(r, a));
-						} else a = Y, a = Je(r, r === q ? a : 0, r.cancelPendingCommit !== null || r.timeoutHandle !== -1), !(a & 3) || Ye(r, a) || (n = !0, ld(r, a));
+						} else a = Y, a = qe(r, r === q ? a : 0, r.cancelPendingCommit !== null || r.timeoutHandle !== -1), !(a & 3) || Je(r, a) || (n = !0, ld(r, a));
 					}
 					r = r.next;
 				}
@@ -6133,7 +6109,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		ed = $u = !1;
 		var e = 0;
 		nd !== 0 && Gd() && (e = nd);
-		for (var t = P(), n = null, r = Zu; r !== null;) {
+		for (var t = I(), n = null, r = Zu; r !== null;) {
 			var i = r.next, a = sd(r, t);
 			a === 0 ? (r.next = null, n === null ? Zu = i : n.next = i, i === null && (Qu = n)) : (n = r, (e !== 0 || a & 3) && (ed = !0)), r = i;
 		}
@@ -6141,24 +6117,24 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function sd(e, t) {
 		for (var n = e.suspendedLanes, r = e.pingedLanes, i = e.expirationTimes, a = e.pendingLanes & -62914561; 0 < a;) {
-			var o = 31 - Be(a), s = 1 << o, c = i[o];
-			c === -1 ? ((s & n) === 0 || (s & r) !== 0) && (i[o] = Xe(s, t)) : c <= t && (e.expiredLanes |= s), a &= ~s;
+			var o = 31 - ze(a), s = 1 << o, c = i[o];
+			c === -1 ? ((s & n) === 0 || (s & r) !== 0) && (i[o] = Ye(s, t)) : c <= t && (e.expiredLanes |= s), a &= ~s;
 		}
-		if (t = q, n = Y, n = Je(e, e === t ? n : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r = e.callbackNode, n === 0 || e === t && (X === 2 || X === 9) || e.cancelPendingCommit !== null) return r !== null && r !== null && De(r), e.callbackNode = null, e.callbackPriority = 0;
-		if (!(n & 3) || Ye(e, n)) {
+		if (t = q, n = Y, n = qe(e, e === t ? n : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r = e.callbackNode, n === 0 || e === t && (X === 2 || X === 9) || e.cancelPendingCommit !== null) return r !== null && r !== null && De(r), e.callbackNode = null, e.callbackPriority = 0;
+		if (!(n & 3) || Je(e, n)) {
 			if (t = n & -n, t === e.callbackPriority) return t;
-			switch (r !== null && De(r), at(n)) {
+			switch (r !== null && De(r), it(n)) {
 				case 2:
 				case 8:
-					n = je;
+					n = Ae;
 					break;
 				case 32:
-					n = Me;
+					n = je;
 					break;
 				case 268435456:
-					n = Pe;
+					n = Ne;
 					break;
-				default: n = Me;
+				default: n = je;
 			}
 			return r = cd.bind(null, e), n = Ee(n, r), e.callbackPriority = t, e.callbackNode = n, t;
 		}
@@ -6169,7 +6145,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		var n = e.callbackNode;
 		if (Hu() && e.callbackNode !== n) return null;
 		var r = Y;
-		return r = Je(e, e === q ? r : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r === 0 ? null : (gu(e, r, t), sd(e, P()), e.callbackNode != null && e.callbackNode === n ? cd.bind(null, e) : null);
+		return r = qe(e, e === q ? r : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r === 0 ? null : (gu(e, r, t), sd(e, I()), e.callbackNode != null && e.callbackNode === n ? cd.bind(null, e) : null);
 	}
 	function ld(e, t) {
 		if (Hu()) return null;
@@ -6177,13 +6153,13 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function ud() {
 		Yd(function() {
-			K & 6 ? Ee(F, ad) : od();
+			K & 6 ? Ee(ke, ad) : od();
 		});
 	}
 	function dd() {
 		if (nd === 0) {
 			var e = ca;
-			e === 0 && (e = We, We <<= 1, !(We & 261888) && (We = 256)), nd = e;
+			e === 0 && (e = Ue, Ue <<= 1, !(Ue & 261888) && (Ue = 256)), nd = e;
 		}
 		return nd;
 	}
@@ -6196,8 +6172,8 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function md(e, t, n, r, i) {
 		if (t === "submit" && n && n.stateNode === i) {
-			var a = fd((i[ut] || null).action), o = r.submitter;
-			o && (t = (t = o[ut] || null) ? fd(t.formAction) : o.getAttribute("formAction"), t !== null && (a = t, o = null));
+			var a = fd((i[lt] || null).action), o = r.submitter;
+			o && (t = (t = o[lt] || null) ? fd(t.formAction) : o.getAttribute("formAction"), t !== null && (a = t, o = null));
 			var s = new _n("action", "action", null, r, i);
 			e.push({
 				event: s,
@@ -6269,8 +6245,8 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 	}
 	function Q(e, t) {
-		var n = t[ft];
-		n === void 0 && (n = t[ft] = /* @__PURE__ */ new Set());
+		var n = t[dt];
+		n === void 0 && (n = t[dt] = /* @__PURE__ */ new Set());
 		var r = e + "__bubble";
 		n.has(r) || (Cd(t, e, 2, !1), n.add(r));
 	}
@@ -6281,7 +6257,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	var xd = "_reactListening" + Math.random().toString(36).slice(2);
 	function Sd(e) {
 		if (!e[xd]) {
-			e[xd] = !0, z.forEach(function(t) {
+			e[xd] = !0, vt.forEach(function(t) {
 				t !== "selectionchange" && (vd.has(t) || bd(t, !1, e), bd(t, !0, e));
 			});
 			var t = e.nodeType === 9 ? e : e.ownerDocument;
@@ -6317,7 +6293,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					s = s.return;
 				}
 				for (; c !== null;) {
-					if (s = _t(c), s === null) return;
+					if (s = R(c), s === null) return;
 					if (l = s.tag, l === 5 || l === 6 || l === 26 || l === 27) {
 						r = a = s;
 						continue a;
@@ -6424,9 +6400,9 @@ var g = /* @__PURE__ */ o(((e) => {
 			}
 			if (!(t & 7)) {
 				a: {
-					if (c = e === "mouseover" || e === "pointerover", l = e === "mouseout" || e === "pointerout", c && n !== Xt && (u = n.relatedTarget || n.fromElement) && (_t(u) || u[dt])) break a;
-					if ((l || c) && (c = i.window === i ? i : (c = i.ownerDocument) ? c.defaultView || c.parentWindow : window, l ? (u = n.relatedTarget || n.toElement, l = r, u = u ? _t(u) : null, u !== null && (f = o(u), d = u.tag, u !== f || d !== 5 && d !== 27 && d !== 6) && (u = null)) : (l = null, u = r), l !== u)) {
-						if (d = wn, g = "onMouseLeave", p = "onMouseEnter", m = "mouse", (e === "pointerout" || e === "pointerover") && (d = In, g = "onPointerLeave", p = "onPointerEnter", m = "pointer"), f = l == null ? c : L(l), h = u == null ? c : L(u), c = new d(g, m + "leave", l, n, i), c.target = f, c.relatedTarget = h, g = null, _t(i) === r && (d = new d(p, m + "enter", u, n, i), d.target = h, d.relatedTarget = f, g = d), f = g, l && u) b: {
+					if (c = e === "mouseover" || e === "pointerover", l = e === "mouseout" || e === "pointerout", c && n !== Xt && (u = n.relatedTarget || n.fromElement) && (R(u) || u[ut])) break a;
+					if ((l || c) && (c = i.window === i ? i : (c = i.ownerDocument) ? c.defaultView || c.parentWindow : window, l ? (u = n.relatedTarget || n.toElement, l = r, u = u ? R(u) : null, u !== null && (f = o(u), d = u.tag, u !== f || d !== 5 && d !== 27 && d !== 6) && (u = null)) : (l = null, u = r), l !== u)) {
+						if (d = wn, g = "onMouseLeave", p = "onMouseEnter", m = "mouse", (e === "pointerout" || e === "pointerover") && (d = In, g = "onPointerLeave", p = "onPointerEnter", m = "pointer"), f = l == null ? c : _t(l), h = u == null ? c : _t(u), c = new d(g, m + "leave", l, n, i), c.target = f, c.relatedTarget = h, g = null, R(i) === r && (d = new d(p, m + "enter", u, n, i), d.target = h, d.relatedTarget = f, g = d), f = g, l && u) b: {
 							for (d = Dd, p = l, m = u, h = 0, g = p; g; g = d(g)) h++;
 							g = 0;
 							for (var _ = m; _; _ = d(_)) g++;
@@ -6446,7 +6422,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					}
 				}
 				a: {
-					if (c = r ? L(r) : window, l = c.nodeName && c.nodeName.toLowerCase(), l === "select" || l === "input" && c.type === "file") var v = or;
+					if (c = r ? _t(r) : window, l = c.nodeName && c.nodeName.toLowerCase(), l === "select" || l === "input" && c.type === "file") var v = or;
 					else if (er(c)) {
 						if (sr) v = gr;
 						else {
@@ -6460,7 +6436,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					}
 					y && y(e, c, r), e === "focusout" && r && c.type === "number" && r.memoizedProps.value != null && Lt(c, "number", c.value);
 				}
-				switch (y = r ? L(r) : window, e) {
+				switch (y = r ? _t(r) : window, e) {
 					case "focusin":
 						(er(y) || y.contentEditable === "true") && (Er = y, Dr = r, Or = null);
 						break;
@@ -6748,8 +6724,8 @@ var g = /* @__PURE__ */ o(((e) => {
 			case "ref": break;
 			case "innerText":
 			case "textContent": break;
-			default: if (!B.hasOwnProperty(n)) a: {
-				if (n[0] === "o" && n[1] === "n" && (a = n.endsWith("Capture"), t = n.slice(2, a ? n.length - 7 : void 0), o = e[ut] || null, o = o == null ? null : o[n], typeof o == "function" && e.removeEventListener(t, o, a), typeof r == "function")) {
+			default: if (!yt.hasOwnProperty(n)) a: {
+				if (n[0] === "o" && n[1] === "n" && (a = n.endsWith("Capture"), t = n.slice(2, a ? n.length - 7 : void 0), o = e[lt] || null, o = o == null ? null : o[n], typeof o == "function" && e.removeEventListener(t, o, a), typeof r == "function")) {
 					typeof o != "function" && o !== null && (n in e ? e[n] = null : e.hasAttribute(n) && e.removeAttribute(n)), e.addEventListener(t, r, a);
 					break a;
 				}
@@ -6951,7 +6927,7 @@ var g = /* @__PURE__ */ o(((e) => {
 						default: m !== f && $(e, t, p, m, r, f);
 					}
 				}
-				H(e, s, c, l, u, d, o, a);
+				Ft(e, s, c, l, u, d, o, a);
 				return;
 			case "select":
 				for (o in m = s = c = p = null, n) if (l = n[o], n.hasOwnProperty(o) && l != null) switch (o) {
@@ -7124,7 +7100,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					n = e.ownerDocument.head, pf(n);
 					for (var a = n.firstChild; a;) {
 						var o = a.nextSibling, s = a.nodeName;
-						a[gt] || s === "SCRIPT" || s === "STYLE" || s === "LINK" && a.rel.toLowerCase() === "stylesheet" || n.removeChild(a), a = o;
+						a[mt] || s === "SCRIPT" || s === "STYLE" || s === "LINK" && a.rel.toLowerCase() === "stylesheet" || n.removeChild(a), a = o;
 					}
 				} else n === "body" && pf(e.ownerDocument.body);
 			}
@@ -7154,7 +7130,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				case "HTML":
 				case "HEAD":
 				case "BODY":
-					ef(n), I(n);
+					ef(n), ht(n);
 					continue;
 				case "SCRIPT":
 				case "STYLE": continue;
@@ -7173,7 +7149,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					var a = i.name == null ? null : "" + i.name;
 					if (i.type === "hidden" && e.getAttribute("name") === a) return e;
 				} else return e;
-			} else if (!e[gt]) switch (t) {
+			} else if (!e[mt]) switch (t) {
 				case "meta":
 					if (!e.hasAttribute("itemprop")) break;
 					return e;
@@ -7274,7 +7250,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	function pf(e) {
 		for (var t = e.attributes; t.length;) e.removeAttributeNode(t[0]);
-		I(e);
+		ht(e);
 	}
 	var mf = /* @__PURE__ */ new Map(), hf = /* @__PURE__ */ new Set();
 	function gf(e) {
@@ -7297,19 +7273,19 @@ var g = /* @__PURE__ */ o(((e) => {
 		return e || t;
 	}
 	function yf(e) {
-		var t = vt(e);
+		var t = gt(e);
 		t !== null && t.tag === 5 && t.type === "form" ? ws(t) : _f.r(e);
 	}
 	var bf = typeof document > "u" ? null : document;
 	function xf(e, t, n) {
 		var r = bf;
 		if (r && typeof t == "string" && t) {
-			var i = Ft(t);
+			var i = Pt(t);
 			i = "link[rel=\"" + e + "\"][href=\"" + i + "\"]", typeof n == "string" && (i += "[crossorigin=\"" + n + "\"]"), hf.has(i) || (hf.add(i), e = {
 				rel: e,
 				crossOrigin: n,
 				href: t
-			}, r.querySelector(i) === null && (t = r.createElement("link"), Pd(t, "link", e), R(t), r.head.appendChild(t)));
+			}, r.querySelector(i) === null && (t = r.createElement("link"), Pd(t, "link", e), B(t), r.head.appendChild(t)));
 		}
 	}
 	function Sf(e) {
@@ -7322,8 +7298,8 @@ var g = /* @__PURE__ */ o(((e) => {
 		_f.L(e, t, n);
 		var r = bf;
 		if (r && e && t) {
-			var i = "link[rel=\"preload\"][as=\"" + Ft(t) + "\"]";
-			t === "image" && n && n.imageSrcSet ? (i += "[imagesrcset=\"" + Ft(n.imageSrcSet) + "\"]", typeof n.imageSizes == "string" && (i += "[imagesizes=\"" + Ft(n.imageSizes) + "\"]")) : i += "[href=\"" + Ft(e) + "\"]";
+			var i = "link[rel=\"preload\"][as=\"" + Pt(t) + "\"]";
+			t === "image" && n && n.imageSrcSet ? (i += "[imagesrcset=\"" + Pt(n.imageSrcSet) + "\"]", typeof n.imageSizes == "string" && (i += "[imagesizes=\"" + Pt(n.imageSizes) + "\"]")) : i += "[href=\"" + Pt(e) + "\"]";
 			var a = i;
 			switch (t) {
 				case "style":
@@ -7331,18 +7307,18 @@ var g = /* @__PURE__ */ o(((e) => {
 					break;
 				case "script": a = Pf(e);
 			}
-			mf.has(a) || (e = f({
+			mf.has(a) || (e = p({
 				rel: "preload",
 				href: t === "image" && n && n.imageSrcSet ? void 0 : e,
 				as: t
-			}, n), mf.set(a, e), r.querySelector(i) !== null || t === "style" && r.querySelector(jf(a)) || t === "script" && r.querySelector(Ff(a)) || (t = r.createElement("link"), Pd(t, "link", e), R(t), r.head.appendChild(t)));
+			}, n), mf.set(a, e), r.querySelector(i) !== null || t === "style" && r.querySelector(jf(a)) || t === "script" && r.querySelector(Ff(a)) || (t = r.createElement("link"), Pd(t, "link", e), B(t), r.head.appendChild(t)));
 		}
 	}
 	function Tf(e, t) {
 		_f.m(e, t);
 		var n = bf;
 		if (n && e) {
-			var r = t && typeof t.as == "string" ? t.as : "script", i = "link[rel=\"modulepreload\"][as=\"" + Ft(r) + "\"][href=\"" + Ft(e) + "\"]", a = i;
+			var r = t && typeof t.as == "string" ? t.as : "script", i = "link[rel=\"modulepreload\"][as=\"" + Pt(r) + "\"][href=\"" + Pt(e) + "\"]", a = i;
 			switch (r) {
 				case "audioworklet":
 				case "paintworklet":
@@ -7351,7 +7327,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				case "worker":
 				case "script": a = Pf(e);
 			}
-			if (!mf.has(a) && (e = f({
+			if (!mf.has(a) && (e = p({
 				rel: "modulepreload",
 				href: e
 			}, t), mf.set(a, e), n.querySelector(i) === null)) {
@@ -7363,7 +7339,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					case "worker":
 					case "script": if (n.querySelector(Ff(a))) return;
 				}
-				r = n.createElement("link"), Pd(r, "link", e), R(r), n.head.appendChild(r);
+				r = n.createElement("link"), Pd(r, "link", e), B(r), n.head.appendChild(r);
 			}
 		}
 	}
@@ -7371,7 +7347,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		_f.S(e, t, n);
 		var r = bf;
 		if (r && e) {
-			var i = yt(r).hoistableStyles, a = Af(e);
+			var i = z(r).hoistableStyles, a = Af(e);
 			t ||= "default";
 			var o = i.get(a);
 			if (!o) {
@@ -7381,13 +7357,13 @@ var g = /* @__PURE__ */ o(((e) => {
 				};
 				if (o = r.querySelector(jf(a))) s.loading = 5;
 				else {
-					e = f({
+					e = p({
 						rel: "stylesheet",
 						href: e,
 						"data-precedence": t
 					}, n), (n = mf.get(a)) && Rf(e, n);
 					var c = o = r.createElement("link");
-					R(c), Pd(c, "link", e), c._p = new Promise(function(e, t) {
+					B(c), Pd(c, "link", e), c._p = new Promise(function(e, t) {
 						c.onload = e, c.onerror = t;
 					}), c.addEventListener("load", function() {
 						s.loading |= 1;
@@ -7408,11 +7384,11 @@ var g = /* @__PURE__ */ o(((e) => {
 		_f.X(e, t);
 		var n = bf;
 		if (n && e) {
-			var r = yt(n).hoistableScripts, i = Pf(e), a = r.get(i);
-			a || (a = n.querySelector(Ff(i)), a || (e = f({
+			var r = z(n).hoistableScripts, i = Pf(e), a = r.get(i);
+			a || (a = n.querySelector(Ff(i)), a || (e = p({
 				src: e,
 				async: !0
-			}, t), (t = mf.get(i)) && zf(e, t), a = n.createElement("script"), R(a), Pd(a, "link", e), n.head.appendChild(a)), a = {
+			}, t), (t = mf.get(i)) && zf(e, t), a = n.createElement("script"), B(a), Pd(a, "link", e), n.head.appendChild(a)), a = {
 				type: "script",
 				instance: a,
 				count: 1,
@@ -7424,12 +7400,12 @@ var g = /* @__PURE__ */ o(((e) => {
 		_f.M(e, t);
 		var n = bf;
 		if (n && e) {
-			var r = yt(n).hoistableScripts, i = Pf(e), a = r.get(i);
-			a || (a = n.querySelector(Ff(i)), a || (e = f({
+			var r = z(n).hoistableScripts, i = Pf(e), a = r.get(i);
+			a || (a = n.querySelector(Ff(i)), a || (e = p({
 				src: e,
 				async: !0,
 				type: "module"
-			}, t), (t = mf.get(i)) && zf(e, t), a = n.createElement("script"), R(a), Pd(a, "link", e), n.head.appendChild(a)), a = {
+			}, t), (t = mf.get(i)) && zf(e, t), a = n.createElement("script"), B(a), Pd(a, "link", e), n.head.appendChild(a)), a = {
 				type: "script",
 				instance: a,
 				count: 1,
@@ -7443,7 +7419,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		switch (e) {
 			case "meta":
 			case "title": return null;
-			case "style": return typeof n.precedence == "string" && typeof n.href == "string" ? (t = Af(n.href), n = yt(a).hoistableStyles, r = n.get(t), r || (r = {
+			case "style": return typeof n.precedence == "string" && typeof n.href == "string" ? (t = Af(n.href), n = z(a).hoistableStyles, r = n.get(t), r || (r = {
 				type: "style",
 				instance: null,
 				count: 0,
@@ -7457,7 +7433,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			case "link":
 				if (n.rel === "stylesheet" && typeof n.href == "string" && typeof n.precedence == "string") {
 					e = Af(n.href);
-					var o = yt(a).hoistableStyles, s = o.get(e);
+					var o = z(a).hoistableStyles, s = o.get(e);
 					if (s || (a = a.ownerDocument || a, s = {
 						type: "stylesheet",
 						instance: null,
@@ -7480,7 +7456,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				}
 				if (t && r !== null) throw Error(i(529, ""));
 				return null;
-			case "script": return t = n.async, n = n.src, typeof n == "string" && t && typeof t != "function" && typeof t != "symbol" ? (t = Pf(n), n = yt(a).hoistableScripts, r = n.get(t), r || (r = {
+			case "script": return t = n.async, n = n.src, typeof n == "string" && t && typeof t != "function" && typeof t != "symbol" ? (t = Pf(n), n = z(a).hoistableScripts, r = n.get(t), r || (r = {
 				type: "script",
 				instance: null,
 				count: 0,
@@ -7495,13 +7471,13 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 	}
 	function Af(e) {
-		return "href=\"" + Ft(e) + "\"";
+		return "href=\"" + Pt(e) + "\"";
 	}
 	function jf(e) {
 		return "link[rel=\"stylesheet\"][" + e + "]";
 	}
 	function Mf(e) {
-		return f({}, e, {
+		return p({}, e, {
 			"data-precedence": e.precedence,
 			precedence: null
 		});
@@ -7511,10 +7487,10 @@ var g = /* @__PURE__ */ o(((e) => {
 			return r.loading |= 1;
 		}), t.addEventListener("error", function() {
 			return r.loading |= 2;
-		}), Pd(t, "link", n), R(t), e.head.appendChild(t));
+		}), Pd(t, "link", n), B(t), e.head.appendChild(t));
 	}
 	function Pf(e) {
-		return "[src=\"" + Ft(e) + "\"]";
+		return "[src=\"" + Pt(e) + "\"]";
 	}
 	function Ff(e) {
 		return "script[async]" + e;
@@ -7522,25 +7498,25 @@ var g = /* @__PURE__ */ o(((e) => {
 	function If(e, t, n) {
 		if (t.count++, t.instance === null) switch (t.type) {
 			case "style":
-				var r = e.querySelector("style[data-href~=\"" + Ft(n.href) + "\"]");
-				if (r) return t.instance = r, R(r), r;
-				var a = f({}, n, {
+				var r = e.querySelector("style[data-href~=\"" + Pt(n.href) + "\"]");
+				if (r) return t.instance = r, B(r), r;
+				var a = p({}, n, {
 					"data-href": n.href,
 					"data-precedence": n.precedence,
 					href: null,
 					precedence: null
 				});
-				return r = (e.ownerDocument || e).createElement("style"), R(r), Pd(r, "style", a), Lf(r, n.precedence, e), t.instance = r;
+				return r = (e.ownerDocument || e).createElement("style"), B(r), Pd(r, "style", a), Lf(r, n.precedence, e), t.instance = r;
 			case "stylesheet":
 				a = Af(n.href);
 				var o = e.querySelector(jf(a));
-				if (o) return t.state.loading |= 4, t.instance = o, R(o), o;
-				r = Mf(n), (a = mf.get(a)) && Rf(r, a), o = (e.ownerDocument || e).createElement("link"), R(o);
+				if (o) return t.state.loading |= 4, t.instance = o, B(o), o;
+				r = Mf(n), (a = mf.get(a)) && Rf(r, a), o = (e.ownerDocument || e).createElement("link"), B(o);
 				var s = o;
 				return s._p = new Promise(function(e, t) {
 					s.onload = e, s.onerror = t;
 				}), Pd(o, "link", r), t.state.loading |= 4, Lf(o, n.precedence, e), t.instance = o;
-			case "script": return o = Pf(n.src), (a = e.querySelector(Ff(o))) ? (t.instance = a, R(a), a) : (r = n, (a = mf.get(o)) && (r = f({}, n), zf(r, a)), e = e.ownerDocument || e, a = e.createElement("script"), R(a), Pd(a, "link", r), e.head.appendChild(a), t.instance = a);
+			case "script": return o = Pf(n.src), (a = e.querySelector(Ff(o))) ? (t.instance = a, B(a), a) : (r = n, (a = mf.get(o)) && (r = p({}, n), zf(r, a)), e = e.ownerDocument || e, a = e.createElement("script"), B(a), Pd(a, "link", r), e.head.appendChild(a), t.instance = a);
 			case "void": return null;
 			default: throw Error(i(443, t.type));
 		}
@@ -7570,7 +7546,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (r.has(e)) return r;
 		for (r.set(e, null), n = n.getElementsByTagName(e), i = 0; i < n.length; i++) {
 			var a = n[i];
-			if (!(a[gt] || a[lt] || e === "link" && a.getAttribute("rel") === "stylesheet") && a.namespaceURI !== "http://www.w3.org/2000/svg") {
+			if (!(a[mt] || a[ct] || e === "link" && a.getAttribute("rel") === "stylesheet") && a.namespaceURI !== "http://www.w3.org/2000/svg") {
 				var o = a.getAttribute(t) || "";
 				o = e + o;
 				var s = r.get(o);
@@ -7608,10 +7584,10 @@ var g = /* @__PURE__ */ o(((e) => {
 			if (n.instance === null) {
 				var i = Af(r.href), a = t.querySelector(jf(i));
 				if (a) {
-					t = a._p, typeof t == "object" && t && typeof t.then == "function" && (e.count++, e = Jf.bind(e), t.then(e, e)), n.state.loading |= 4, n.instance = a, R(a);
+					t = a._p, typeof t == "object" && t && typeof t.then == "function" && (e.count++, e = Jf.bind(e), t.then(e, e)), n.state.loading |= 4, n.instance = a, B(a);
 					return;
 				}
-				a = t.ownerDocument || t, r = Mf(r), (i = mf.get(i)) && Rf(r, i), a = a.createElement("link"), R(a);
+				a = t.ownerDocument || t, r = Mf(r), (i = mf.get(i)) && Rf(r, i), a = a.createElement("link"), B(a);
 				var o = a;
 				o._p = new Promise(function(e, t) {
 					o.onload = e, o.onerror = t;
@@ -7678,7 +7654,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		_threadCount: 0
 	};
 	function $f(e, t, n, r, i, a, o, s, c) {
-		this.tag = 1, this.containerInfo = e, this.pingCache = this.current = this.pendingChildren = null, this.timeoutHandle = -1, this.callbackNode = this.next = this.pendingContext = this.context = this.cancelPendingCommit = null, this.callbackPriority = 0, this.expirationTimes = Qe(-1), this.entangledLanes = this.shellSuspendCounter = this.errorRecoveryDisabledLanes = this.expiredLanes = this.warmLanes = this.pingedLanes = this.suspendedLanes = this.pendingLanes = 0, this.entanglements = Qe(0), this.hiddenUpdates = Qe(null), this.identifierPrefix = r, this.onUncaughtError = i, this.onCaughtError = a, this.onRecoverableError = o, this.pooledCache = null, this.pooledCacheLanes = 0, this.formState = c, this.incompleteTransitions = /* @__PURE__ */ new Map();
+		this.tag = 1, this.containerInfo = e, this.pingCache = this.current = this.pendingChildren = null, this.timeoutHandle = -1, this.callbackNode = this.next = this.pendingContext = this.context = this.cancelPendingCommit = null, this.callbackPriority = 0, this.expirationTimes = Ze(-1), this.entangledLanes = this.shellSuspendCounter = this.errorRecoveryDisabledLanes = this.expiredLanes = this.warmLanes = this.pingedLanes = this.suspendedLanes = this.pendingLanes = 0, this.entanglements = Ze(0), this.hiddenUpdates = Ze(null), this.identifierPrefix = r, this.onUncaughtError = i, this.onCaughtError = a, this.onRecoverableError = o, this.pooledCache = null, this.pooledCacheLanes = 0, this.formState = c, this.incompleteTransitions = /* @__PURE__ */ new Map();
 	}
 	function ep(e, t, n, r, i, a, o, s, c, l, u, d) {
 		return e = new $f(e, t, n, o, c, l, u, d, s), t = 1, !0 === a && (t |= 24), a = ii(3, null, null, t), e.current = a, a.stateNode = e, t = ia(), t.refCount++, e.pooledCache = t, t.refCount++, a.memoizedState = {
@@ -7711,7 +7687,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	function op(e) {
 		if (e.tag === 13 || e.tag === 31) {
 			var t = pu();
-			t = it(t);
+			t = rt(t);
 			var n = $r(e, t);
 			n !== null && hu(n, e, t), ip(e, t);
 		}
@@ -7744,18 +7720,18 @@ var g = /* @__PURE__ */ o(((e) => {
 			else if (Tp(i, e, t, n, r)) r.stopPropagation();
 			else if (Cp(e, r), t & 4 && -1 < Sp.indexOf(e)) {
 				for (; i !== null;) {
-					var a = vt(i);
+					var a = gt(i);
 					if (a !== null) switch (a.tag) {
 						case 3:
 							if (a = a.stateNode, a.current.memoizedState.isDehydrated) {
-								var o = qe(a.pendingLanes);
+								var o = Ke(a.pendingLanes);
 								if (o !== 0) {
 									var s = a;
 									for (s.pendingLanes |= 2, s.entangledLanes |= 2; o;) {
-										var c = 1 << 31 - Be(o);
+										var c = 1 << 31 - ze(o);
 										s.entanglements[1] |= c, o &= ~c;
 									}
-									rd(a), !(K & 6) && (tu = P() + 500, id(0, !1));
+									rd(a), !(K & 6) && (tu = I() + 500, id(0, !1));
 								}
 							}
 							break;
@@ -7774,7 +7750,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	var fp = null;
 	function pp(e) {
-		if (fp = null, e = _t(e), e !== null) {
+		if (fp = null, e = R(e), e !== null) {
 			var t = o(e);
 			if (t === null) e = null;
 			else {
@@ -7866,12 +7842,12 @@ var g = /* @__PURE__ */ o(((e) => {
 			case "mouseleave":
 			case "pointerenter":
 			case "pointerleave": return 8;
-			case "message": switch (Ae()) {
-				case F: return 2;
-				case je: return 8;
-				case Me:
-				case Ne: return 32;
-				case Pe: return 268435456;
+			case "message": switch (Oe()) {
+				case ke: return 2;
+				case Ae: return 8;
+				case je:
+				case Me: return 32;
+				case Ne: return 268435456;
 				default: return 32;
 			}
 			default: return 32;
@@ -7907,7 +7883,7 @@ var g = /* @__PURE__ */ o(((e) => {
 			eventSystemFlags: r,
 			nativeEvent: a,
 			targetContainers: [i]
-		}, t !== null && (t = vt(t), t !== null && ap(t)), e) : (e.eventSystemFlags |= r, t = e.targetContainers, i !== null && t.indexOf(i) === -1 && t.push(i), e);
+		}, t !== null && (t = gt(t), t !== null && ap(t)), e) : (e.eventSystemFlags |= r, t = e.targetContainers, i !== null && t.indexOf(i) === -1 && t.push(i), e);
 	}
 	function Tp(e, t, n, r, i) {
 		switch (t) {
@@ -7922,20 +7898,20 @@ var g = /* @__PURE__ */ o(((e) => {
 		return !1;
 	}
 	function Ep(e) {
-		var t = _t(e.target);
+		var t = R(e.target);
 		if (t !== null) {
 			var n = o(t);
 			if (n !== null) {
 				if (t = n.tag, t === 13) {
 					if (t = s(n), t !== null) {
-						e.blockedOn = t, st(e.priority, function() {
+						e.blockedOn = t, ot(e.priority, function() {
 							op(n);
 						});
 						return;
 					}
 				} else if (t === 31) {
 					if (t = c(n), t !== null) {
-						e.blockedOn = t, st(e.priority, function() {
+						e.blockedOn = t, ot(e.priority, function() {
 							op(n);
 						});
 						return;
@@ -7956,7 +7932,7 @@ var g = /* @__PURE__ */ o(((e) => {
 				n = e.nativeEvent;
 				var r = new n.constructor(n.type, n);
 				Xt = r, n.target.dispatchEvent(r), Xt = null;
-			} else return t = vt(n), t !== null && ap(t), e.blockedOn = n, !1;
+			} else return t = gt(n), t !== null && ap(t), e.blockedOn = n, !1;
 			t.shift();
 		}
 		return !0;
@@ -7980,7 +7956,7 @@ var g = /* @__PURE__ */ o(((e) => {
 					if (pp(r || n) === null) continue;
 					break;
 				}
-				var a = vt(n);
+				var a = gt(n);
 				a !== null && (e.splice(t, 3), t -= 3, Ss(a, {
 					pending: !0,
 					data: i,
@@ -8001,12 +7977,12 @@ var g = /* @__PURE__ */ o(((e) => {
 		}
 		for (; 0 < xp.length && (n = xp[0], n.blockedOn === null);) Ep(n), n.blockedOn === null && xp.shift();
 		if (n = (e.ownerDocument || e).$$reactFormReplay, n != null) for (r = 0; r < n.length; r += 3) {
-			var i = n[r], a = n[r + 1], o = i[ut] || null;
+			var i = n[r], a = n[r + 1], o = i[lt] || null;
 			if (typeof a == "function") o || Mp(n);
 			else if (o) {
 				var s = null;
 				if (a && a.hasAttribute("formAction")) {
-					if (i = a, o = a[ut] || null) s = o.formAction;
+					if (i = a, o = a[lt] || null) s = o.formAction;
 					else if (pp(i) !== null) continue;
 				} else s = o.action;
 				typeof s == "function" ? n[r + 1] = s : (n.splice(r, 3), r -= 3), Mp(n);
@@ -8058,7 +8034,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		if (e !== null) {
 			this._internalRoot = null;
 			var t = e.containerInfo;
-			np(e.current, 2, null, e, null, null), bu(), t[dt] = null;
+			np(e.current, 2, null, e, null, null), bu(), t[ut] = null;
 		}
 	};
 	function Ip(e) {
@@ -8066,7 +8042,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	}
 	Ip.prototype.unstable_scheduleHydration = function(e) {
 		if (e) {
-			var t = ot();
+			var t = at();
 			e = {
 				blockedOn: null,
 				target: e,
@@ -8093,15 +8069,15 @@ var g = /* @__PURE__ */ o(((e) => {
 	if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ < "u") {
 		var zp = __REACT_DEVTOOLS_GLOBAL_HOOK__;
 		if (!zp.isDisabled && zp.supportsFiber) try {
-			Le = zp.inject(Rp), Re = zp;
+			Ie = zp.inject(Rp), Le = zp;
 		} catch {}
 	}
 	e.createRoot = function(e, t) {
 		if (!a(e)) throw Error(i(299));
 		var n = !1, r = "", o = Gs, s = Ks, c = qs;
-		return t != null && (!0 === t.unstable_strictMode && (n = !0), t.identifierPrefix !== void 0 && (r = t.identifierPrefix), t.onUncaughtError !== void 0 && (o = t.onUncaughtError), t.onCaughtError !== void 0 && (s = t.onCaughtError), t.onRecoverableError !== void 0 && (c = t.onRecoverableError)), t = ep(e, 1, !1, null, null, n, r, null, o, s, c, Pp), e[dt] = t.current, Sd(e), new Fp(t);
+		return t != null && (!0 === t.unstable_strictMode && (n = !0), t.identifierPrefix !== void 0 && (r = t.identifierPrefix), t.onUncaughtError !== void 0 && (o = t.onUncaughtError), t.onCaughtError !== void 0 && (s = t.onCaughtError), t.onRecoverableError !== void 0 && (c = t.onRecoverableError)), t = ep(e, 1, !1, null, null, n, r, null, o, s, c, Pp), e[ut] = t.current, Sd(e), new Fp(t);
 	};
-})), x = /* @__PURE__ */ o(((e, t) => {
+})), v = /* @__PURE__ */ o(((e, t) => {
 	function n() {
 		if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ < "u" && typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE == "function") try {
 			__REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE(n);
@@ -8109,11 +8085,11 @@ var g = /* @__PURE__ */ o(((e) => {
 			console.error(e);
 		}
 	}
-	n(), t.exports = b();
-})), S = (...e) => e.filter((e, t, n) => !!e && e.trim() !== "" && n.indexOf(e) === t).join(" ").trim(), C = (e) => e.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), w = (e) => e.replace(/^([A-Z])|[\s-_]+(\w)/g, (e, t, n) => n ? n.toUpperCase() : t.toLowerCase()), T = (e) => {
-	let t = w(e);
+	n(), t.exports = _();
+})), y = (...e) => e.filter((e, t, n) => !!e && e.trim() !== "" && n.indexOf(e) === t).join(" ").trim(), b = (e) => e.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), x = (e) => e.replace(/^([A-Z])|[\s-_]+(\w)/g, (e, t, n) => n ? n.toUpperCase() : t.toLowerCase()), S = (e) => {
+	let t = x(e);
 	return t.charAt(0).toUpperCase() + t.slice(1);
-}, E = {
+}, C = {
 	xmlns: "http://www.w3.org/2000/svg",
 	width: 24,
 	height: 24,
@@ -8123,34 +8099,34 @@ var g = /* @__PURE__ */ o(((e) => {
 	strokeWidth: 2,
 	strokeLinecap: "round",
 	strokeLinejoin: "round"
-}, D = (e) => {
+}, w = (e) => {
 	for (let t in e) if (t.startsWith("aria-") || t === "role" || t === "title") return !0;
 	return !1;
-}, O = (0, h.createContext)({}), ee = () => (0, h.useContext)(O), te = (0, h.forwardRef)(({ color: e, size: t, strokeWidth: n, absoluteStrokeWidth: r, className: i = "", children: a, iconNode: o, ...s }, c) => {
-	let { size: l = 24, strokeWidth: u = 2, absoluteStrokeWidth: d = !1, color: f = "currentColor", className: p = "" } = ee() ?? {}, m = r ?? d ? Number(n ?? u) * 24 / Number(t ?? l) : n ?? u;
-	return (0, h.createElement)("svg", {
+}, T = /* @__PURE__ */ c(f(), 1), E = (0, T.createContext)({}), D = () => (0, T.useContext)(E), O = (0, T.forwardRef)(({ color: e, size: t, strokeWidth: n, absoluteStrokeWidth: r, className: i = "", children: a, iconNode: o, ...s }, c) => {
+	let { size: l = 24, strokeWidth: u = 2, absoluteStrokeWidth: d = !1, color: f = "currentColor", className: p = "" } = D() ?? {}, m = r ?? d ? Number(n ?? u) * 24 / Number(t ?? l) : n ?? u;
+	return (0, T.createElement)("svg", {
 		ref: c,
-		...E,
-		width: t ?? l ?? E.width,
-		height: t ?? l ?? E.height,
+		...C,
+		width: t ?? l ?? C.width,
+		height: t ?? l ?? C.height,
 		stroke: e ?? f,
 		strokeWidth: m,
-		className: S("lucide", p, i),
-		...!a && !D(s) && { "aria-hidden": "true" },
+		className: y("lucide", p, i),
+		...!a && !w(s) && { "aria-hidden": "true" },
 		...s
-	}, [...o.map(([e, t]) => (0, h.createElement)(e, t)), ...Array.isArray(a) ? a : [a]]);
+	}, [...o.map(([e, t]) => (0, T.createElement)(e, t)), ...Array.isArray(a) ? a : [a]]);
 }), k = (e, t) => {
-	let n = (0, h.forwardRef)(({ className: n, ...r }, i) => (0, h.createElement)(te, {
+	let n = (0, T.forwardRef)(({ className: n, ...r }, i) => (0, T.createElement)(O, {
 		ref: i,
 		iconNode: t,
-		className: S(`lucide-${C(T(e))}`, `lucide-${e}`, n),
+		className: y(`lucide-${b(S(e))}`, `lucide-${e}`, n),
 		...r
 	}));
-	return n.displayName = T(e), n;
-}, ne = k("activity", [["path", {
+	return n.displayName = S(e), n;
+}, ee = k("activity", [["path", {
 	d: "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2",
 	key: "169zse"
-}]]), A = k("ban", [["circle", {
+}]]), te = k("ban", [["circle", {
 	cx: "12",
 	cy: "12",
 	r: "10",
@@ -8158,13 +8134,13 @@ var g = /* @__PURE__ */ o(((e) => {
 }], ["path", {
 	d: "M4.929 4.929 19.07 19.071",
 	key: "196cmz"
-}]]), re = k("chevron-left", [["path", {
+}]]), ne = k("chevron-left", [["path", {
 	d: "m15 18-6-6 6-6",
 	key: "1wnfg3"
-}]]), ie = k("chevron-right", [["path", {
+}]]), A = k("chevron-right", [["path", {
 	d: "m9 18 6-6-6-6",
 	key: "mthhwq"
-}]]), j = k("clock", [["circle", {
+}]]), re = k("clock", [["circle", {
 	cx: "12",
 	cy: "12",
 	r: "10",
@@ -8172,7 +8148,7 @@ var g = /* @__PURE__ */ o(((e) => {
 }], ["path", {
 	d: "M12 6v6l4 2",
 	key: "mmk7yg"
-}]]), M = k("cloud-rain", [
+}]]), ie = k("cloud-rain", [
 	["path", {
 		d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
 		key: "1pljnt"
@@ -8189,7 +8165,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "M12 16v6",
 		key: "c8a4gj"
 	}]
-]), ae = k("crosshair", [
+]), j = k("crosshair", [
 	["circle", {
 		cx: "12",
 		cy: "12",
@@ -8224,7 +8200,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		y2: "18",
 		key: "15g9kq"
 	}]
-]), oe = k("download", [
+]), M = k("download", [
 	["path", {
 		d: "M12 15V3",
 		key: "m9g1x1"
@@ -8237,10 +8213,10 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "m7 10 5 5 5-5",
 		key: "brsn70"
 	}]
-]), se = k("funnel", [["path", {
+]), ae = k("funnel", [["path", {
 	d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
 	key: "sc7q7i"
-}]]), ce = k("key-round", [["path", {
+}]]), oe = k("key-round", [["path", {
 	d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
 	key: "1s6t7t"
 }], ["circle", {
@@ -8249,13 +8225,13 @@ var g = /* @__PURE__ */ o(((e) => {
 	r: ".5",
 	fill: "currentColor",
 	key: "w0ekpg"
-}]]), le = k("loader-circle", [["path", {
+}]]), se = k("loader-circle", [["path", {
 	d: "M21 12a9 9 0 1 1-6.219-8.56",
 	key: "13zald"
-}]]), N = k("message-square", [["path", {
+}]]), ce = k("message-square", [["path", {
 	d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
 	key: "18887p"
-}]]), ue = k("plug-zap", [
+}]]), le = k("plug-zap", [
 	["path", {
 		d: "M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z",
 		key: "goz73y"
@@ -8276,10 +8252,10 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "m18 3-4 4h6l-4 4",
 		key: "16psg9"
 	}]
-]), de = k("puzzle", [["path", {
+]), N = k("puzzle", [["path", {
 	d: "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z",
 	key: "w46dr5"
-}]]), fe = k("radio", [
+}]]), ue = k("radio", [
 	["path", {
 		d: "M16.247 7.761a6 6 0 0 1 0 8.478",
 		key: "1fwjs5"
@@ -8302,7 +8278,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		r: "2",
 		key: "1c9p78"
 	}]
-]), pe = k("refresh-cw", [
+]), de = k("refresh-cw", [
 	["path", {
 		d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8",
 		key: "v9h5vc"
@@ -8319,7 +8295,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "M8 16H3v5",
 		key: "1cv678"
 	}]
-]), me = k("save", [
+]), fe = k("save", [
 	["path", {
 		d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
 		key: "1c8476"
@@ -8332,7 +8308,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "M7 3v4a1 1 0 0 0 1 1h7",
 		key: "t51u73"
 	}]
-]), he = k("scroll-text", [
+]), pe = k("scroll-text", [
 	["path", {
 		d: "M15 12h-5",
 		key: "r7krc0"
@@ -8349,13 +8325,13 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3",
 		key: "1ph1d7"
 	}]
-]), ge = k("send", [["path", {
+]), me = k("send", [["path", {
 	d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z",
 	key: "1ffxy3"
 }], ["path", {
 	d: "m21.854 2.147-10.94 10.939",
 	key: "12cjpa"
-}]]), _e = k("server", [
+}]]), he = k("server", [
 	["rect", {
 		width: "20",
 		height: "8",
@@ -8388,7 +8364,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		y2: "18",
 		key: "nzw8ys"
 	}]
-]), ve = k("settings", [["path", {
+]), ge = k("settings", [["path", {
 	d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
 	key: "1i5ecw"
 }], ["circle", {
@@ -8396,7 +8372,7 @@ var g = /* @__PURE__ */ o(((e) => {
 	cy: "12",
 	r: "3",
 	key: "1v7zrd"
-}]]), ye = k("shield-alert", [
+}]]), _e = k("shield-alert", [
 	["path", {
 		d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
 		key: "oel41y"
@@ -8409,22 +8385,22 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "M12 16h.01",
 		key: "1drbdi"
 	}]
-]), be = k("shield-check", [["path", {
+]), ve = k("shield-check", [["path", {
 	d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
 	key: "oel41y"
 }], ["path", {
 	d: "m9 12 2 2 4-4",
 	key: "dzmm74"
-}]]), xe = k("shield", [["path", {
+}]]), ye = k("shield", [["path", {
 	d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
 	key: "oel41y"
-}]]), Se = k("terminal", [["path", {
+}]]), be = k("terminal", [["path", {
 	d: "M12 19h8",
 	key: "baeox8"
 }], ["path", {
 	d: "m4 17 6-6-6-6",
 	key: "1yngyt"
-}]]), Ce = k("trash-2", [
+}]]), xe = k("trash-2", [
 	["path", {
 		d: "M10 11v6",
 		key: "nco0om"
@@ -8445,7 +8421,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
 		key: "e791ji"
 	}]
-]), we = k("triangle-alert", [
+]), Se = k("triangle-alert", [
 	["path", {
 		d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
 		key: "wmoenq"
@@ -8458,7 +8434,7 @@ var g = /* @__PURE__ */ o(((e) => {
 		d: "M12 17h.01",
 		key: "p32p05"
 	}]
-]), Te = k("users", [
+]), Ce = k("users", [
 	["path", {
 		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
 		key: "1yyitq"
@@ -8477,41 +8453,41 @@ var g = /* @__PURE__ */ o(((e) => {
 		r: "4",
 		key: "nufk8"
 	}]
-]), Ee = k("wrench", [["path", {
+]), we = k("wrench", [["path", {
 	d: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
 	key: "1ngwbx"
-}]]), De = k("x", [["path", {
+}]]), Te = k("x", [["path", {
 	d: "M18 6 6 18",
 	key: "1bl5f8"
 }], ["path", {
 	d: "m6 6 12 12",
 	key: "d8bk6v"
-}]]), Oe = x(), ke = "rust-admin", P = f(ke);
-async function Ae(e) {
+}]]), Ee = v(), De = "rust-admin", P = u(De);
+async function F(e) {
 	let t = await e;
 	if (t && typeof t == "object" && "success" in t && t.success === !1) throw Error(t.error || "Ошибка запроса");
 	return t;
 }
-var F = (e) => `/servers/${encodeURIComponent(e)}`;
-async function je(e) {
-	let t = await Ae(e);
+var I = (e) => `/servers/${encodeURIComponent(e)}`;
+async function Oe(e) {
+	let t = await F(e);
 	return {
 		sent: String(t.sent ?? ""),
 		transport: String(t.transport ?? "rcon"),
 		output: String(t.output ?? "")
 	};
 }
+async function ke(e) {
+	return F(P.get(`${I(e)}/info`));
+}
+async function Ae(e, t) {
+	return (await F(P.put(`${I(e)}/settings`, t))).settings;
+}
+async function je(e) {
+	return (await F(P.get(`${I(e)}/transport`))).transport;
+}
 async function Me(e) {
-	return Ae(P.get(`${F(e)}/info`));
-}
-async function Ne(e, t) {
-	return (await Ae(P.put(`${F(e)}/settings`, t))).settings;
-}
-async function Pe(e) {
-	return (await Ae(P.get(`${F(e)}/transport`))).transport;
-}
-async function Fe(e) {
-	let t = await Ae(P.post(`${F(e)}/rcon-test`, {}));
+	let t = await F(P.post(`${I(e)}/rcon-test`, {}));
 	return {
 		host: String(t.host ?? ""),
 		port: Number(t.port ?? 0),
@@ -8522,8 +8498,8 @@ async function Fe(e) {
 		serverInfo: t.serverInfo ?? null
 	};
 }
-async function Ie(e) {
-	let t = await Ae(P.post(`${F(e)}/rcon/connect`, {}));
+async function Ne(e) {
+	let t = await F(P.post(`${I(e)}/rcon/connect`, {}));
 	return {
 		available: !!t.available,
 		reason: t.reason ?? null,
@@ -8531,19 +8507,19 @@ async function Ie(e) {
 		transport: t.transport
 	};
 }
-async function Le(e) {
-	return (await Ae(P.post(`${F(e)}/rcon/disconnect`, {}))).connection;
+async function Pe(e) {
+	return (await F(P.post(`${I(e)}/rcon/disconnect`, {}))).connection;
 }
-async function Re(e) {
-	let t = await Ae(P.get(`${F(e)}/console/history`));
+async function Fe(e) {
+	let t = await F(P.get(`${I(e)}/console/history`));
 	return {
 		lines: Array.isArray(t.lines) ? t.lines : [],
 		chats: Array.isArray(t.chats) ? t.chats : [],
 		connection: t.connection
 	};
 }
-async function ze(e) {
-	let t = await Ae(P.get(`${F(e)}/serverinfo`));
+async function Ie(e) {
+	let t = await F(P.get(`${I(e)}/serverinfo`));
 	return {
 		info: t.info,
 		oxide: t.oxide === void 0 ? null : t.oxide,
@@ -8552,41 +8528,41 @@ async function ze(e) {
 		fetchedAt: String(t.fetchedAt ?? (/* @__PURE__ */ new Date()).toISOString())
 	};
 }
-async function Be(e) {
-	let t = await Ae(P.get(`${F(e)}/players`));
+async function Le(e) {
+	let t = await F(P.get(`${I(e)}/players`));
 	return Array.isArray(t.players) ? t.players : [];
 }
-async function Ve(e, t = {}) {
-	let n = await Ae(P.post(`${F(e)}/refresh-players`, t.silent ? { silent: !0 } : {}));
+async function Re(e, t = {}) {
+	let n = await F(P.post(`${I(e)}/refresh-players`, t.silent ? { silent: !0 } : {}));
 	return {
 		players: Array.isArray(n.players) ? n.players : [],
 		count: Number(n.count ?? 0)
 	};
 }
-async function He(e) {
-	let t = await Ae(P.get(`${F(e)}/bans`));
+async function ze(e) {
+	let t = await F(P.get(`${I(e)}/bans`));
 	return Array.isArray(t.bans) ? t.bans : [];
 }
+async function Be(e, t) {
+	return Oe(P.post(`${I(e)}/command`, { command: t }));
+}
+async function Ve(e, t) {
+	return Oe(P.post(`${I(e)}/say`, { message: t }));
+}
+async function He(e, t) {
+	return Oe(P.post(`${I(e)}/kick`, t));
+}
 async function Ue(e, t) {
-	return je(P.post(`${F(e)}/command`, { command: t }));
+	return Oe(P.post(`${I(e)}/ban`, t));
 }
 async function We(e, t) {
-	return je(P.post(`${F(e)}/say`, { message: t }));
+	return Oe(P.post(`${I(e)}/tempban`, t));
 }
 async function Ge(e, t) {
-	return je(P.post(`${F(e)}/kick`, t));
+	return Oe(P.post(`${I(e)}/unban`, { steamId: t }));
 }
-async function Ke(e, t) {
-	return je(P.post(`${F(e)}/ban`, t));
-}
-async function qe(e, t) {
-	return je(P.post(`${F(e)}/tempban`, t));
-}
-async function Je(e, t) {
-	return je(P.post(`${F(e)}/unban`, { steamId: t }));
-}
-async function Ye(e, t, n) {
-	let r = await Ae(P.post(`${F(e)}/mute`, {
+async function Ke(e, t, n) {
+	let r = await F(P.post(`${I(e)}/mute`, {
 		steamId: t,
 		muted: n
 	}));
@@ -8597,14 +8573,14 @@ async function Ye(e, t, n) {
 		muted: !!r.muted
 	};
 }
-async function Xe(e) {
-	return je(P.post(`${F(e)}/save`, {}));
+async function qe(e) {
+	return Oe(P.post(`${I(e)}/save`, {}));
 }
-async function Ze(e) {
-	return je(P.post(`${F(e)}/writecfg`, {}));
+async function Je(e) {
+	return Oe(P.post(`${I(e)}/writecfg`, {}));
 }
-async function Qe(e, t) {
-	let n = await Ae(P.post(`${F(e)}/restart`, { seconds: t }));
+async function Ye(e, t) {
+	let n = await F(P.post(`${I(e)}/restart`, { seconds: t }));
 	return {
 		sent: String(n.sent ?? ""),
 		transport: String(n.transport ?? "rcon"),
@@ -8612,32 +8588,32 @@ async function Qe(e, t) {
 		seconds: Number(n.seconds ?? t)
 	};
 }
-async function $e(e, t, n) {
+async function Xe(e, t, n) {
 	let r = { time: t };
-	return n != null && (r.progress = n), je(P.post(`${F(e)}/time`, r));
+	return n != null && (r.progress = n), Oe(P.post(`${I(e)}/time`, r));
 }
-async function et(e, t, n) {
-	return je(P.post(`${F(e)}/weather`, {
+async function Ze(e, t, n) {
+	return Oe(P.post(`${I(e)}/weather`, {
 		type: t,
 		value: n
 	}));
 }
-async function tt(e, t, n) {
-	return je(P.post(`${F(e)}/cvar`, {
+async function Qe(e, t, n) {
+	return Oe(P.post(`${I(e)}/cvar`, {
 		cvar: t,
 		value: String(n)
 	}));
 }
-async function nt(e) {
-	let t = await Ae(P.get(`${F(e)}/oxide/plugins`));
+async function $e(e) {
+	let t = await F(P.get(`${I(e)}/oxide/plugins`));
 	return {
 		oxide: !!t.oxide,
 		plugins: Array.isArray(t.plugins) ? t.plugins : [],
 		raw: t.raw ?? null
 	};
 }
-async function rt(e) {
-	let t = await Ae(P.get(`${F(e)}/oxide/permissions`));
+async function et(e) {
+	let t = await F(P.get(`${I(e)}/oxide/permissions`));
 	return {
 		oxide: !!t.oxide,
 		groups: Array.isArray(t.groups) ? t.groups : [],
@@ -8645,51 +8621,51 @@ async function rt(e) {
 		raw: t.raw ?? null
 	};
 }
+async function tt(e, t) {
+	let n = await F(P.post(`${I(e)}/oxide/reload`, { name: t }));
+	return {
+		sent: String(n.sent ?? ""),
+		transport: String(n.transport ?? "rcon"),
+		output: String(n.output ?? ""),
+		name: String(n.name ?? t)
+	};
+}
+async function nt(e, t) {
+	let n = await F(P.post(`${I(e)}/oxide/load`, { name: t }));
+	return {
+		sent: String(n.sent ?? ""),
+		transport: String(n.transport ?? "rcon"),
+		output: String(n.output ?? ""),
+		name: String(n.name ?? t)
+	};
+}
+async function rt(e, t) {
+	let n = await F(P.post(`${I(e)}/oxide/unload`, { name: t }));
+	return {
+		sent: String(n.sent ?? ""),
+		transport: String(n.transport ?? "rcon"),
+		output: String(n.output ?? ""),
+		name: String(n.name ?? t)
+	};
+}
 async function it(e, t) {
-	let n = await Ae(P.post(`${F(e)}/oxide/reload`, { name: t }));
-	return {
-		sent: String(n.sent ?? ""),
-		transport: String(n.transport ?? "rcon"),
-		output: String(n.output ?? ""),
-		name: String(n.name ?? t)
-	};
+	return Oe(P.post(`${I(e)}/oxide/permission`, t));
 }
-async function at(e, t) {
-	let n = await Ae(P.post(`${F(e)}/oxide/load`, { name: t }));
-	return {
-		sent: String(n.sent ?? ""),
-		transport: String(n.transport ?? "rcon"),
-		output: String(n.output ?? ""),
-		name: String(n.name ?? t)
-	};
-}
-async function ot(e, t) {
-	let n = await Ae(P.post(`${F(e)}/oxide/unload`, { name: t }));
-	return {
-		sent: String(n.sent ?? ""),
-		transport: String(n.transport ?? "rcon"),
-		output: String(n.output ?? ""),
-		name: String(n.name ?? t)
-	};
-}
-async function st(e, t) {
-	return je(P.post(`${F(e)}/oxide/permission`, t));
-}
-async function ct(e, t, n) {
-	return je(P.post(`${F(e)}/oxide/group`, {
+async function at(e, t, n) {
+	return Oe(P.post(`${I(e)}/oxide/group`, {
 		op: t,
 		name: n
 	}));
 }
-async function lt(e, t) {
-	return je(P.post(`${F(e)}/oxide/usergroup`, t));
+async function ot(e, t) {
+	return Oe(P.post(`${I(e)}/oxide/usergroup`, t));
 }
-function ut(e, t) {
+function st(e, t) {
 	let n = new URLSearchParams();
 	return e.user && n.set("user", e.user), e.action && n.set("action", e.action), e.search && n.set("search", e.search), e.from && n.set("from", e.from), e.to && n.set("to", e.to), t && (n.set("page", String(e.page ?? 1)), n.set("pageSize", String(e.pageSize ?? 20))), n;
 }
-async function dt(e, t = {}) {
-	let n = ut(t, !0).toString(), r = await Ae(P.get(`${F(e)}/actions?${n}`));
+async function ct(e, t = {}) {
+	let n = st(t, !0).toString(), r = await F(P.get(`${I(e)}/actions?${n}`));
 	return {
 		actions: Array.isArray(r.actions) ? r.actions : [],
 		total: Number(r.total ?? 0),
@@ -8698,12 +8674,12 @@ async function dt(e, t = {}) {
 		users: Array.isArray(r.users) ? r.users : []
 	};
 }
-function ft(e, t = {}) {
-	let n = ut(t, !1).toString();
-	return `/api/plugins/${ke}${F(e)}/actions.csv?${n}`;
+function lt(e, t = {}) {
+	let n = st(t, !1).toString();
+	return `/api/plugins/${De}${I(e)}/actions.csv?${n}`;
 }
-var pt = `plugin:${ke}:`;
-function mt(e, t) {
+var ut = `plugin:${De}:`;
+function dt(e, t) {
 	switch (e) {
 		case "changed": return {
 			type: "changed",
@@ -8778,7 +8754,7 @@ function mt(e, t) {
 		};
 	}
 }
-function ht(e, t, n) {
+function ft(e, t, n) {
 	let r = !1, i = null, a = null, o = 0, s = () => {
 		if (r) return;
 		try {
@@ -8807,10 +8783,10 @@ function ht(e, t, n) {
 		}, c.onmessage = (n) => {
 			if (!(r || i !== c)) try {
 				let r = JSON.parse(String(n.data)), i = typeof r?.type == "string" ? r.type : "";
-				if (!i.startsWith(pt)) return;
+				if (!i.startsWith(ut)) return;
 				let a = r.data ?? {};
 				if (a.serverId && String(a.serverId) !== e || !a.serverId) return;
-				t(mt(i.slice(pt.length), a));
+				t(dt(i.slice(ut.length), a));
 			} catch {}
 		};
 		let l = () => {
@@ -8826,8 +8802,8 @@ function ht(e, t, n) {
 		i = null;
 	};
 }
-// ../node_modules/react/cjs/react-jsx-runtime.production.js
-var gt = /* @__PURE__ */ o(((e) => {
+// node_modules/react/cjs/react-jsx-runtime.production.js
+var pt = /* @__PURE__ */ o(((e) => {
 	var t = Symbol.for("react.transitional.element"), n = Symbol.for("react.fragment");
 	function r(e, n, r) {
 		var i = null;
@@ -8842,13 +8818,13 @@ var gt = /* @__PURE__ */ o(((e) => {
 		};
 	}
 	e.Fragment = n, e.jsx = r, e.jsxs = r;
-})), I = (/* @__PURE__ */ o(((e, t) => {
-	t.exports = gt();
-})))(), _t = "text-muted-foreground", vt = (...e) => e.filter(Boolean).join(" ");
-function L({ variant: e = "default", size: t = "default", className: n, type: r = "button", ...i }) {
-	return /* @__PURE__ */ (0, I.jsx)("button", {
+})), L = (/* @__PURE__ */ o(((e, t) => {
+	t.exports = pt();
+})))(), mt = "text-muted-foreground", ht = (...e) => e.filter(Boolean).join(" ");
+function R({ variant: e = "default", size: t = "default", className: n, type: r = "button", ...i }) {
+	return /* @__PURE__ */ (0, L.jsx)("button", {
 		type: r,
-		className: vt("inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring whitespace-nowrap", {
+		className: ht("inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring whitespace-nowrap", {
 			default: "h-9 px-4 py-2 text-sm",
 			sm: "h-7 rounded-md px-2.5 text-xs",
 			xs: "h-6 rounded px-2 text-[11px]"
@@ -8861,22 +8837,22 @@ function L({ variant: e = "default", size: t = "default", className: n, type: r 
 		...i
 	});
 }
-function yt({ className: e, children: t }) {
-	return /* @__PURE__ */ (0, I.jsx)("div", {
-		className: vt("rounded-lg border border-border bg-card p-4", e),
+function gt({ className: e, children: t }) {
+	return /* @__PURE__ */ (0, L.jsx)("div", {
+		className: ht("rounded-lg border border-border bg-card p-4", e),
 		children: t
 	});
 }
-function R({ children: e }) {
-	return /* @__PURE__ */ (0, I.jsx)("h3", {
+function _t({ children: e }) {
+	return /* @__PURE__ */ (0, L.jsx)("h3", {
 		className: "text-sm font-semibold mb-3",
 		children: e
 	});
 }
 function z({ tone: e = "zinc", title: t, children: n }) {
-	return /* @__PURE__ */ (0, I.jsx)("span", {
+	return /* @__PURE__ */ (0, L.jsx)("span", {
 		title: t,
-		className: vt("inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium", {
+		className: ht("inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium", {
 			zinc: "border-zinc-700/60 bg-zinc-800/60 text-zinc-300",
 			green: "border-emerald-700/50 bg-emerald-950/40 text-emerald-300",
 			red: "border-red-700/50 bg-red-950/40 text-red-300",
@@ -8888,65 +8864,65 @@ function z({ tone: e = "zinc", title: t, children: n }) {
 	});
 }
 function B(e) {
-	return /* @__PURE__ */ (0, I.jsx)("input", {
+	return /* @__PURE__ */ (0, L.jsx)("input", {
 		...e,
-		className: vt("flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50", e.className)
+		className: ht("flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50", e.className)
 	});
 }
-function bt({ value: e, onValueChange: t, placeholder: n, children: r, className: i, disabled: a }) {
-	return /* @__PURE__ */ (0, I.jsxs)("select", {
+function vt({ value: e, onValueChange: t, placeholder: n, children: r, className: i, disabled: a }) {
+	return /* @__PURE__ */ (0, L.jsxs)("select", {
 		disabled: a,
-		className: vt("flex h-9 w-full items-center rounded-md border border-border bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50", i),
+		className: ht("flex h-9 w-full items-center rounded-md border border-border bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50", i),
 		value: e || "",
 		onChange: (e) => t(e.target.value),
-		children: [/* @__PURE__ */ (0, I.jsx)("option", {
+		children: [/* @__PURE__ */ (0, L.jsx)("option", {
 			value: "",
 			disabled: !0,
 			children: n ?? "Выберите…"
 		}), r]
 	});
 }
-function xt({ value: e, children: t }) {
-	return /* @__PURE__ */ (0, I.jsx)("option", {
+function yt({ value: e, children: t }) {
+	return /* @__PURE__ */ (0, L.jsx)("option", {
 		value: e,
 		className: "bg-popover text-popover-foreground",
 		children: t
 	});
 }
-function St({ className: e }) {
-	return /* @__PURE__ */ (0, I.jsx)("div", { className: vt("animate-pulse rounded-md bg-muted", e) });
+function bt({ className: e }) {
+	return /* @__PURE__ */ (0, L.jsx)("div", { className: ht("animate-pulse rounded-md bg-muted", e) });
 }
-function Ct({ label: e, value: t, sub: n }) {
-	return /* @__PURE__ */ (0, I.jsxs)("div", {
+function xt({ label: e, value: t, sub: n }) {
+	return /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "rounded-lg border border-border bg-card p-4",
 		children: [
-			/* @__PURE__ */ (0, I.jsx)("div", {
-				className: vt("text-xs font-medium uppercase tracking-wide", _t),
+			/* @__PURE__ */ (0, L.jsx)("div", {
+				className: ht("text-xs font-medium uppercase tracking-wide", mt),
 				children: e
 			}),
-			/* @__PURE__ */ (0, I.jsx)("div", {
+			/* @__PURE__ */ (0, L.jsx)("div", {
 				className: "mt-1 text-2xl font-bold font-mono",
 				children: t
 			}),
-			n ? /* @__PURE__ */ (0, I.jsx)("div", {
-				className: vt("mt-0.5 text-xs", _t),
+			n ? /* @__PURE__ */ (0, L.jsx)("div", {
+				className: ht("mt-0.5 text-xs", mt),
 				children: n
 			}) : null
 		]
 	});
 }
 function V({ className: e }) {
-	return /* @__PURE__ */ (0, I.jsx)(le, { className: vt("h-4 w-4 animate-spin", e) });
+	return /* @__PURE__ */ (0, L.jsx)(se, { className: ht("h-4 w-4 animate-spin", e) });
 }
 // frontend/format.ts
-function wt(e, t = "Неизвестная ошибка") {
+function St(e, t = "Неизвестная ошибка") {
 	if (e && typeof e == "object" && "message" in e) {
 		let t = String(e.message ?? "").trim();
 		if (t) return t;
 	}
 	return typeof e == "string" && e.trim() ? e.trim() : t;
 }
-function Tt(e, t = Date.now()) {
+function Ct(e, t = Date.now()) {
 	if (!e) return "—";
 	let n = Date.parse(e);
 	if (!Number.isFinite(n)) return "—";
@@ -8960,7 +8936,7 @@ function Tt(e, t = Date.now()) {
 	let o = Math.floor(a / 24);
 	return o < 30 ? `${o} дн назад` : new Date(n).toLocaleDateString("ru-RU");
 }
-function Et(e) {
+function wt(e) {
 	if (!e) return "—";
 	let t = Date.parse(e);
 	return Number.isFinite(t) ? new Date(t).toLocaleString("ru-RU", {
@@ -8971,7 +8947,7 @@ function Et(e) {
 		second: "2-digit"
 	}) : String(e);
 }
-function Dt(e) {
+function Tt(e) {
 	let t = e ? Date.parse(e) : Date.now();
 	return Number.isFinite(t) ? new Date(t).toLocaleTimeString("ru-RU", {
 		hour: "2-digit",
@@ -8979,23 +8955,23 @@ function Dt(e) {
 		second: "2-digit"
 	}) : "";
 }
-function Ot(e) {
+function Et(e) {
 	if (!Number.isFinite(e) || e <= 0) return "—";
 	let t = Math.floor(e), n = Math.floor(t / 86400), r = Math.floor(t % 86400 / 3600), i = Math.floor(t % 3600 / 60);
 	return n > 0 ? `${n} д ${r} ч ${i} мин` : r > 0 ? `${r} ч ${i} мин` : i > 0 ? `${i} мин ${t % 60} с` : `${t} с`;
 }
-function kt(e) {
+function Dt(e) {
 	if (!Number.isFinite(e) || e < 0) return "—";
 	let t = Math.floor(e), n = Math.floor(t / 3600), r = Math.floor(t % 3600 / 60), i = t % 60, a = (e) => String(e).padStart(2, "0");
 	return `${a(n)}:${a(r)}:${a(i)}`;
 }
-function At(e) {
+function Ot(e) {
 	return Number.isFinite(e) ? Math.round(e).toLocaleString("ru-RU") : "—";
 }
-function jt(e) {
+function kt(e) {
 	return !Number.isFinite(e) || e <= 0 ? "—" : e >= 1024 ? `${(e / 1024).toFixed(1)} ГБ` : `${Math.round(e)} МБ`;
 }
-var Mt = {
+var At = {
 	command: "команда",
 	say: "сообщение в чат",
 	kick: "кик",
@@ -9022,7 +8998,7 @@ var Mt = {
 	settings: "настройки",
 	"rcon-test": "проверка RCON",
 	connect: "подключение"
-}, Nt = [
+}, jt = [
 	"command",
 	"say",
 	"kick",
@@ -9048,10 +9024,10 @@ var Mt = {
 	"settings",
 	"rcon-test"
 ];
-function Pt(e) {
-	return Mt[e] ?? e;
+function Mt(e) {
+	return At[e] ?? e;
 }
-var Ft = [
+var Nt = [
 	{
 		value: "rain",
 		label: "Дождь (weather.rain)"
@@ -9076,13 +9052,13 @@ var Ft = [
 	placeholder: e,
 	note: t,
 	optional: n
-}), It = (e, t) => ({
+}), Pt = (e, t) => ({
 	options: e,
 	note: t
-}), Lt = (e) => ({
+}), Ft = (e) => ({
 	options: ["true", "false"],
 	note: e
-}), Rt = H("<SteamID64>", "SteamID64 игрока — 17 цифр"), zt = [
+}), It = H("<SteamID64>", "SteamID64 игрока — 17 цифр"), Lt = [
 	{
 		name: "serverinfo",
 		usage: "serverinfo",
@@ -9136,7 +9112,7 @@ var Ft = [
 		usage: "banid <SteamID64> \"<Имя>\" \"<Причина>\" [7d]",
 		note: "Забанить игрока по SteamID; срок в днях — необязательный аргумент вида 7d",
 		args: [
-			Rt,
+			It,
 			H("\"<Имя>\"", "Имя (ник) игрока для списка банов"),
 			H("\"<Причина>\"", "Причина бана"),
 			H("[7d]", "Срок бана в днях, например 7d; без него бан бессрочный", !0)
@@ -9156,19 +9132,19 @@ var Ft = [
 		name: "unban",
 		usage: "unban <SteamID64>",
 		note: "Разбанить игрока по SteamID",
-		args: [Rt]
+		args: [It]
 	},
 	{
 		name: "mute",
 		usage: "mute <SteamID64>",
 		note: "Запретить игроку писать в текстовый чат",
-		args: [Rt]
+		args: [It]
 	},
 	{
 		name: "unmute",
 		usage: "unmute <SteamID64>",
 		note: "Снять мут с игрока — снова разрешить писать в чат",
-		args: [Rt]
+		args: [It]
 	},
 	{
 		name: "server.save",
@@ -9216,7 +9192,7 @@ var Ft = [
 		name: "env.progresstime",
 		usage: "env.progresstime <true|false>",
 		note: "Включить или выключить течение времени суток",
-		args: [Lt("true — время идёт, false — время замирает")]
+		args: [Ft("true — время идёт, false — время замирает")]
 	},
 	{
 		name: "weather.rain",
@@ -9252,19 +9228,19 @@ var Ft = [
 		name: "server.pve",
 		usage: "server.pve <true|false>",
 		note: "Режим PvE: true — игроки не могут атаковать друг друга, false — PvP",
-		args: [Lt("true — PvE (без PvP), false — обычный PvP")]
+		args: [Ft("true — PvE (без PvP), false — обычный PvP")]
 	},
 	{
 		name: "server.radiation",
 		usage: "server.radiation <true|false>",
 		note: "Радиация на сервере: true — включена, false — выключена",
-		args: [Lt("true — радиация включена, false — выключена")]
+		args: [Ft("true — радиация включена, false — выключена")]
 	},
 	{
 		name: "server.stability",
 		usage: "server.stability <true|false>",
 		note: "Устойчивость построек вне зоны шкафа: true — постройки рушатся без опоры",
-		args: [Lt("true — устойчивость включена, false — отключена")]
+		args: [Ft("true — устойчивость включена, false — отключена")]
 	},
 	{
 		name: "server.hostname",
@@ -9306,7 +9282,7 @@ var Ft = [
 		name: "decay.upkeep",
 		usage: "decay.upkeep <true|false>",
 		note: "Обслуживание построек: true — требует ресурсы, false — не требует",
-		args: [Lt("true — обслуживание включено, false — выключено")]
+		args: [Ft("true — обслуживание включено, false — выключено")]
 	},
 	{
 		name: "decay.upkeep_period_minutes",
@@ -9355,7 +9331,7 @@ var Ft = [
 		usage: "oxide.grant <user|group> <Имя|SteamID64> <Право>",
 		note: "Выдать право Oxide/uMod игроку или группе",
 		args: [
-			It(["user", "group"], "Кому выдаём право: user — игроку, group — группе"),
+			Pt(["user", "group"], "Кому выдаём право: user — игроку, group — группе"),
 			H("<Имя|SteamID64>", "SteamID64 или имя игрока (для группы — имя группы)"),
 			H("<Право>", "Право, например kits.use или tp.use")
 		]
@@ -9365,7 +9341,7 @@ var Ft = [
 		usage: "oxide.revoke <user|group> <Имя|SteamID64> <Право>",
 		note: "Отозвать право Oxide/uMod у игрока или группы",
 		args: [
-			It(["user", "group"], "У кого отзываем право: user — у игрока, group — у группы"),
+			Pt(["user", "group"], "У кого отзываем право: user — у игрока, group — у группы"),
 			H("<Имя|SteamID64>", "SteamID64 или имя игрока (для группы — имя группы)"),
 			H("<Право>", "Право, например kits.use")
 		]
@@ -9374,14 +9350,14 @@ var Ft = [
 		name: "oxide.show",
 		usage: "oxide.show <groups|perms>",
 		note: "Показать список групп или зарегистрированных прав Oxide/uMod",
-		args: [It(["groups", "perms"], "groups — список групп, perms — список прав")]
+		args: [Pt(["groups", "perms"], "groups — список групп, perms — список прав")]
 	},
 	{
 		name: "oxide.group",
 		usage: "oxide.group <add|remove> <Группа> [Название] [Ранг]",
 		note: "Создать или удалить группу Oxide/uMod",
 		args: [
-			It(["add", "remove"], "add — создать группу, remove — удалить"),
+			Pt(["add", "remove"], "add — создать группу, remove — удалить"),
 			H("<Группа>", "Имя группы (латинские буквы, цифры, _ . -)"),
 			H("[Название]", "Отображаемое название группы (только для add, необязательно)", !0),
 			H("[Ранг]", "Ранг группы, целое число (только для add, необязательно)", !0)
@@ -9392,48 +9368,48 @@ var Ft = [
 		usage: "oxide.usergroup <add|remove> <SteamID64|Имя> <Группа>",
 		note: "Добавить игрока в группу Oxide/uMod или убрать из неё",
 		args: [
-			It(["add", "remove"], "add — добавить игрока в группу, remove — убрать"),
+			Pt(["add", "remove"], "add — добавить игрока в группу, remove — убрать"),
 			H("<SteamID64|Имя>", "SteamID64 или имя игрока"),
 			H("<Группа>", "Имя группы")
 		]
 	}
-], Bt = new Map(zt.map((e) => [e.name.toLowerCase(), e]));
-function Vt(e) {
+], Rt = new Map(Lt.map((e) => [e.name.toLowerCase(), e]));
+function zt(e) {
 	let t = String(e ?? "").trim().toLowerCase();
-	return t ? Bt.get(t) : void 0;
+	return t ? Rt.get(t) : void 0;
 }
-function Ht(e) {
+function Bt(e) {
 	return `Синтаксис: ${e.usage} — ${e.note}`;
 }
-function Ut(e, t) {
+function Vt(e, t) {
 	let n = String(e ?? ""), r = t === void 0 || !Number.isFinite(t) ? n.length : t, i = Math.max(0, Math.min(r, n.length)), a = i;
 	for (; a > 0 && !/\s/.test(n[a - 1]);) --a;
 	let o = i;
 	for (; o < n.length && !/\s/.test(n[o]);) o += 1;
 	let s = n.slice(a, o), c = n.slice(0, a).trim().split(/\s+/).filter(Boolean), l = c.length;
 	if (l === 0) {
-		let e = s.toLowerCase(), t = zt.filter((t) => t.name.toLowerCase().startsWith(e)).map((e) => ({
+		let e = s.toLowerCase(), t = Lt.filter((t) => t.name.toLowerCase().startsWith(e)).map((e) => ({
 			kind: "command",
 			label: e.name,
 			insert: e.args.length > 0 ? `${e.name} ` : e.name,
 			usage: e.usage,
 			note: e.note
-		})), n = Vt(e) ?? (e && t.length > 0 ? Vt(t[0].label) : void 0);
+		})), n = zt(e) ?? (e && t.length > 0 ? zt(t[0].label) : void 0);
 		return {
 			items: t,
-			hint: n ? Ht(n) : null,
+			hint: n ? Bt(n) : null,
 			argHint: null,
 			argIndex: 0
 		};
 	}
-	let u = Vt(c[0]);
+	let u = zt(c[0]);
 	if (!u) return {
 		items: [],
 		hint: null,
 		argHint: null,
 		argIndex: l
 	};
-	let d = l - 1, f = Ht(u), p = u.args[d];
+	let d = l - 1, f = Bt(u), p = u.args[d];
 	if (!p) return {
 		items: [],
 		hint: f,
@@ -9470,7 +9446,7 @@ function Ut(e, t) {
 	};
 }
 // frontend/panels/ConsolePanel.tsx
-var Wt = [
+var Ht = [
 	{
 		label: "serverinfo",
 		command: "serverinfo",
@@ -9511,17 +9487,17 @@ var Wt = [
 		command: "oxide.reload *",
 		hint: "Перезагрузить все плагины Oxide"
 	}
-], Gt = 120, Kt = "flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 font-mono text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50";
-function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onChanged: a }) {
-	let [o, s] = (0, h.useState)(""), [c, l] = (0, h.useState)(0), [u, d] = (0, h.useState)(!1), [f, p] = (0, h.useState)(null), [m, g] = (0, h.useState)(!0), [_, v] = (0, h.useState)(!1), [y, b] = (0, h.useState)(!1), [x, S] = (0, h.useState)(0), C = (0, h.useRef)(null), w = (0, h.useRef)(null);
-	(0, h.useEffect)(() => {
+], Ut = 120, Wt = "flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 font-mono text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50";
+function Gt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onChanged: a }) {
+	let [o, s] = (0, T.useState)(""), [c, l] = (0, T.useState)(0), [u, d] = (0, T.useState)(!1), [f, p] = (0, T.useState)(null), [m, h] = (0, T.useState)(!0), [g, _] = (0, T.useState)(!1), [v, y] = (0, T.useState)(!1), [b, x] = (0, T.useState)(0), S = (0, T.useRef)(null), C = (0, T.useRef)(null);
+	(0, T.useEffect)(() => {
 		if (!m) return;
-		let e = C.current;
+		let e = S.current;
 		e && (e.scrollTop = e.scrollHeight);
 	}, [t, m]);
-	let T = (0, h.useMemo)(() => Ut(o, c), [o, c]), E = T.items, D = E.length > 0 ? Math.min(Math.max(x, 0), E.length - 1) : -1, O = _ && !y && E.length > 0, ee = (e, t) => {
+	let w = (0, T.useMemo)(() => Vt(o, c), [o, c]), E = w.items, D = E.length > 0 ? Math.min(Math.max(b, 0), E.length - 1) : -1, O = g && !v && E.length > 0, k = (e, t) => {
 		window.setTimeout(() => {
-			let n = w.current;
+			let n = C.current;
 			if (!n) return;
 			n.focus();
 			let r = t === void 0 ? e : t;
@@ -9529,27 +9505,27 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 				n.setSelectionRange(e, r);
 			} catch {}
 		}, 0);
-	}, te = (0, h.useCallback)((e) => {
+	}, ee = (0, T.useCallback)((e) => {
 		let t = o, n = Math.max(0, Math.min(c, t.length)), r = n;
 		for (; r > 0 && !/\s/.test(t[r - 1]);) --r;
 		let i = n;
 		for (; i < t.length && !/\s/.test(t[i]);) i += 1;
 		let a = t.slice(0, r) + e.insert + t.slice(i), u = r + e.insert.length;
-		s(a), l(u), S(0), b(!e.insert.endsWith(" ")), e.kind === "placeholder" ? ee(r, u) : ee(u);
-	}, [o, c]), k = (0, h.useCallback)(async () => {
+		s(a), l(u), x(0), y(!e.insert.endsWith(" ")), e.kind === "placeholder" ? k(r, u) : k(u);
+	}, [o, c]), te = (0, T.useCallback)(async () => {
 		let t = o.trim();
 		if (t && !u) {
-			d(!0), p(null), b(!0), r([{
+			d(!0), p(null), y(!0), r([{
 				line: `> ${t}`,
 				kind: "in"
 			}]);
 			try {
-				let n = (await Ue(e, t)).output.split(/\r?\n/).filter((e) => e.length > 0);
+				let n = (await Be(e, t)).output.split(/\r?\n/).filter((e) => e.length > 0);
 				n.length === 0 ? r([{
 					line: "(команда выполнена, ответ пуст)",
 					kind: "sys"
-				}]) : n.length > Gt ? r([{
-					line: `(показаны последние ${Gt} из ${n.length} строк ответа)`,
+				}]) : n.length > Ut ? r([{
+					line: `(показаны последние ${Ut} из ${n.length} строк ответа)`,
 					kind: "sys"
 				}, ...n.slice(-120).map((e) => ({
 					line: e,
@@ -9559,7 +9535,7 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 					kind: "out"
 				}))), s(""), l(0), a();
 			} catch (e) {
-				let t = wt(e, "Не удалось выполнить команду");
+				let t = St(e, "Не удалось выполнить команду");
 				p(t), r([{
 					line: `Ошибка: ${t}`,
 					kind: "err"
@@ -9575,37 +9551,37 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 		r,
 		a
 	]), ne = (e) => {
-		e.key === "Tab" && !e.shiftKey && E.length > 0 ? (e.preventDefault(), te(E[Math.max(0, D)])) : e.key === "ArrowDown" && E.length > 0 ? (e.preventDefault(), b(!1), S((e) => Math.min(E.length - 1, e + 1))) : e.key === "ArrowUp" && E.length > 0 ? (e.preventDefault(), b(!1), S((e) => Math.max(0, e - 1))) : e.key === "Escape" ? (O && e.preventDefault(), b(!0)) : e.key === "Enter" && (e.preventDefault(), k());
+		e.key === "Tab" && !e.shiftKey && E.length > 0 ? (e.preventDefault(), ee(E[Math.max(0, D)])) : e.key === "ArrowDown" && E.length > 0 ? (e.preventDefault(), y(!1), x((e) => Math.min(E.length - 1, e + 1))) : e.key === "ArrowUp" && E.length > 0 ? (e.preventDefault(), y(!1), x((e) => Math.max(0, e - 1))) : e.key === "Escape" ? (O && e.preventDefault(), y(!0)) : e.key === "Enter" && (e.preventDefault(), te());
 	}, A = (e) => {
 		let t = e.currentTarget;
 		l(t.selectionStart ?? t.value.length);
 	}, re = (e) => {
-		s(e), l(e.length), b(!0), S(0), ee(e.length);
+		s(e), l(e.length), y(!0), x(0), k(e.length);
 	};
-	return /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-		/* @__PURE__ */ (0, I.jsxs)("div", {
+	return /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+		/* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-			children: [/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+			children: [/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 				className: "flex items-center gap-2 mb-0",
 				children: [
-					/* @__PURE__ */ (0, I.jsx)(Se, { className: "h-4 w-4" }),
+					/* @__PURE__ */ (0, L.jsx)(be, { className: "h-4 w-4" }),
 					" Живая консоль",
-					/* @__PURE__ */ (0, I.jsx)(z, {
+					/* @__PURE__ */ (0, L.jsx)(z, {
 						tone: n ? "green" : "zinc",
 						children: n ? "RCON подключён" : "RCON отключён"
 					})
 				]
-			}) }), /* @__PURE__ */ (0, I.jsxs)("div", {
+			}) }), /* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex items-center gap-2",
-				children: [/* @__PURE__ */ (0, I.jsxs)("label", {
+				children: [/* @__PURE__ */ (0, L.jsxs)("label", {
 					className: "flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none",
-					children: [/* @__PURE__ */ (0, I.jsx)("input", {
+					children: [/* @__PURE__ */ (0, L.jsx)("input", {
 						type: "checkbox",
 						className: "accent-current",
 						checked: m,
-						onChange: (e) => g(e.target.checked)
+						onChange: (e) => h(e.target.checked)
 					}), "Автопрокрутка"]
-				}), /* @__PURE__ */ (0, I.jsxs)(L, {
+				}), /* @__PURE__ */ (0, L.jsxs)(R, {
 					size: "xs",
 					variant: "ghost",
 					onClick: () => i ? i() : r([{
@@ -9613,44 +9589,44 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 						kind: "sys"
 					}]),
 					title: "Очистить буфер консоли на экране (история на сервере не затрагивается)",
-					children: [/* @__PURE__ */ (0, I.jsx)(Ce, { className: "h-3 w-3" }), " Очистить"]
+					children: [/* @__PURE__ */ (0, L.jsx)(xe, { className: "h-3 w-3" }), " Очистить"]
 				})]
 			})]
 		}),
-		/* @__PURE__ */ (0, I.jsx)("div", {
-			ref: C,
+		/* @__PURE__ */ (0, L.jsx)("div", {
+			ref: S,
 			className: "h-[420px] overflow-y-auto rounded-md border border-border bg-black/40 p-3 font-mono text-[12px] leading-relaxed",
-			children: t.length === 0 ? /* @__PURE__ */ (0, I.jsxs)("p", {
+			children: t.length === 0 ? /* @__PURE__ */ (0, L.jsxs)("p", {
 				className: "text-xs font-sans text-muted-foreground p-2",
 				children: [
 					"Вывод сервера и ответы на команды появятся здесь. Введите команду ниже или нажмите одну из быстрых кнопок. Разрешены только проверенные команды Rust и Oxide/uMod. При вводе доступны подсказки по всем командам и их аргументам: ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "Tab"
 					}),
 					" — подставить, ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "↑"
 					}),
 					"/",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "↓"
 					}),
 					" — выбрать."
 				]
-			}) : t.map((e) => /* @__PURE__ */ (0, I.jsxs)("div", {
-				className: vt("whitespace-pre-wrap break-words", e.kind === "in" && "text-sky-300 font-semibold", e.kind === "err" && "text-red-300", e.kind === "sys" && "text-amber-300/90", e.kind === "out" && "text-zinc-200"),
-				children: [/* @__PURE__ */ (0, I.jsx)("span", {
+			}) : t.map((e) => /* @__PURE__ */ (0, L.jsxs)("div", {
+				className: ht("whitespace-pre-wrap break-words", e.kind === "in" && "text-sky-300 font-semibold", e.kind === "err" && "text-red-300", e.kind === "sys" && "text-amber-300/90", e.kind === "out" && "text-zinc-200"),
+				children: [/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "text-zinc-500 select-none mr-2",
-					children: Dt(e.ts)
+					children: Tt(e.ts)
 				}), e.line]
 			}, e.key))
 		}),
-		/* @__PURE__ */ (0, I.jsx)("div", {
+		/* @__PURE__ */ (0, L.jsx)("div", {
 			className: "flex flex-wrap gap-1.5 mt-3",
-			children: Wt.map((e) => /* @__PURE__ */ (0, I.jsx)(L, {
+			children: Ht.map((e) => /* @__PURE__ */ (0, L.jsx)(R, {
 				size: "xs",
 				variant: "outline",
 				title: e.hint,
@@ -9659,26 +9635,26 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 				children: e.label
 			}, e.command))
 		}),
-		/* @__PURE__ */ (0, I.jsxs)("div", {
+		/* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "flex gap-2 mt-3 items-start",
-			children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "relative flex-1 min-w-0",
-				children: [/* @__PURE__ */ (0, I.jsx)("input", {
-					ref: w,
-					className: Kt,
+				children: [/* @__PURE__ */ (0, L.jsx)("input", {
+					ref: C,
+					className: Wt,
 					placeholder: "Команда: начните вводить (например, unb) — Tab подставит команду и шаблон аргументов",
 					value: o,
 					onChange: (e) => {
 						let t = e.target.value;
-						s(t), l(e.target.selectionStart ?? t.length), b(!1), S(0);
+						s(t), l(e.target.selectionStart ?? t.length), y(!1), x(0);
 					},
 					onClick: A,
 					onKeyUp: A,
 					onKeyDown: ne,
 					onFocus: () => {
-						v(!0), b(!1), S(0);
+						_(!0), y(!1), x(0);
 					},
-					onBlur: () => v(!1),
+					onBlur: () => _(!1),
 					maxLength: 1024,
 					spellCheck: !1,
 					autoComplete: "off",
@@ -9686,89 +9662,89 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 					"aria-expanded": O,
 					"aria-controls": "rust-admin-console-suggest",
 					"aria-autocomplete": "list"
-				}), O ? /* @__PURE__ */ (0, I.jsx)("div", {
+				}), O ? /* @__PURE__ */ (0, L.jsx)("div", {
 					id: "rust-admin-console-suggest",
 					role: "listbox",
 					className: "absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg",
-					children: E.map((e, t) => /* @__PURE__ */ (0, I.jsxs)("button", {
+					children: E.map((e, t) => /* @__PURE__ */ (0, L.jsxs)("button", {
 						type: "button",
 						role: "option",
 						"aria-selected": t === D,
 						onMouseDown: (t) => {
-							t.preventDefault(), te(e);
+							t.preventDefault(), ee(e);
 						},
-						onMouseEnter: () => S(t),
-						className: vt("block w-full border-b border-border/40 px-3 py-1.5 text-left last:border-b-0", t === D ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"),
-						children: [/* @__PURE__ */ (0, I.jsxs)("span", {
+						onMouseEnter: () => x(t),
+						className: ht("block w-full border-b border-border/40 px-3 py-1.5 text-left last:border-b-0", t === D ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"),
+						children: [/* @__PURE__ */ (0, L.jsxs)("span", {
 							className: "flex flex-wrap items-baseline gap-x-2 gap-y-0.5",
 							children: [
-								/* @__PURE__ */ (0, I.jsx)("span", {
+								/* @__PURE__ */ (0, L.jsx)("span", {
 									className: "font-mono text-xs font-semibold",
 									children: e.label
 								}),
-								e.kind === "command" ? /* @__PURE__ */ (0, I.jsx)("span", {
+								e.kind === "command" ? /* @__PURE__ */ (0, L.jsx)("span", {
 									className: "font-mono text-[11px] text-muted-foreground",
 									children: e.usage
 								}) : null,
-								e.kind === "option" ? /* @__PURE__ */ (0, I.jsx)(z, {
+								e.kind === "option" ? /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "blue",
 									children: "вариант"
 								}) : null,
-								e.kind === "placeholder" ? /* @__PURE__ */ (0, I.jsx)(z, {
+								e.kind === "placeholder" ? /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "amber",
 									children: "Tab — подставить"
 								}) : null
 							]
-						}), /* @__PURE__ */ (0, I.jsx)("span", {
+						}), /* @__PURE__ */ (0, L.jsx)("span", {
 							className: "mt-0.5 block text-[11px] leading-snug text-muted-foreground",
 							children: e.note
 						})]
 					}, `${e.kind}-${e.label}-${t}`))
 				}) : null]
-			}), /* @__PURE__ */ (0, I.jsxs)(L, {
-				onClick: () => void k(),
+			}), /* @__PURE__ */ (0, L.jsxs)(R, {
+				onClick: () => void te(),
 				disabled: u || !o.trim(),
-				children: [u ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(ge, { className: "h-3.5 w-3.5" }), " Отправить"]
+				children: [u ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(me, { className: "h-3.5 w-3.5" }), " Отправить"]
 			})]
 		}),
-		T.hint || T.argHint ? /* @__PURE__ */ (0, I.jsxs)("div", {
+		w.hint || w.argHint ? /* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "mt-2 rounded-md border border-border bg-black/20 px-2.5 py-1.5 text-[11px] leading-relaxed",
 			children: [
-				T.hint ? /* @__PURE__ */ (0, I.jsx)("div", {
+				w.hint ? /* @__PURE__ */ (0, L.jsx)("div", {
 					className: "text-muted-foreground",
-					children: T.hint
+					children: w.hint
 				}) : null,
-				T.argHint ? /* @__PURE__ */ (0, I.jsxs)("div", {
+				w.argHint ? /* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "text-muted-foreground",
 					children: [
 						"Аргумент ",
-						T.argIndex,
+						w.argIndex,
 						": ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
-							children: T.argHint
+							children: w.argHint
 						})
 					]
 				}) : null,
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "mt-0.5 text-muted-foreground/80",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "Tab"
 						}),
 						" — подставить · ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "↑"
 						}),
 						"/",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "↓"
 						}),
 						" — выбрать · ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "Esc"
 						}),
@@ -9777,16 +9753,16 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 				})
 			]
 		}) : null,
-		f ? /* @__PURE__ */ (0, I.jsx)("p", {
+		f ? /* @__PURE__ */ (0, L.jsx)("p", {
 			className: "mt-2 text-xs text-red-300",
 			children: f
 		}) : null,
-		/* @__PURE__ */ (0, I.jsxs)("p", {
+		/* @__PURE__ */ (0, L.jsxs)("p", {
 			className: "mt-2 text-[11px] text-muted-foreground",
 			children: [
 				"Команды выполняются от имени администратора через WebRCON и записываются в журнал действий. Ответ сервера возвращается прямо в консоль. Подсказки и автодополнение работают для всех разрешённых команд (нажмите",
 				" ",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "Tab"
 				}),
@@ -9796,27 +9772,27 @@ function qt({ serverId: e, lines: t, connected: n, onAppend: r, onClear: i, onCh
 	] });
 }
 // frontend/panels/PlayersPanel.tsx
-function Jt({ serverId: e, players: t, playersAt: n, connected: r, liveError: i, onRefresh: a, onChanged: o, now: s }) {
-	let [c, l] = (0, h.useState)(""), [u, d] = (0, h.useState)(""), [f, p] = (0, h.useState)(""), [m, g] = (0, h.useState)(null), [_, v] = (0, h.useState)(!1), [y, b] = (0, h.useState)(null), x = s ?? Date.now(), S = n ? Date.parse(n) : NaN, C = Number.isFinite(S) ? Math.max(0, Math.floor((x - S) / 1e3)) : 0, w = (0, h.useMemo)(() => {
+function Kt({ serverId: e, players: t, playersAt: n, connected: r, liveError: i, onRefresh: a, onChanged: o, now: s }) {
+	let [c, l] = (0, T.useState)(""), [u, d] = (0, T.useState)(""), [f, p] = (0, T.useState)(""), [m, h] = (0, T.useState)(null), [g, _] = (0, T.useState)(!1), [v, y] = (0, T.useState)(null), b = s ?? Date.now(), x = n ? Date.parse(n) : NaN, S = Number.isFinite(x) ? Math.max(0, Math.floor((b - x) / 1e3)) : 0, C = (0, T.useMemo)(() => {
 		let e = c.trim().toLowerCase();
 		return e ? t.filter((t) => t.name.toLowerCase().includes(e) || t.steamId.toLowerCase().includes(e) || t.address.toLowerCase().includes(e)) : t;
-	}, [t, c]), T = async (e, t) => {
-		g(e), b(null);
+	}, [t, c]), w = async (e, t) => {
+		h(e), y(null);
 		try {
 			let e = await t(), n = e.output.split(/\r?\n/).map((e) => e.trim()).filter(Boolean)[0];
-			b({
+			y({
 				tone: "ok",
 				text: `Команда отправлена: ${e.sent}${n ? ` → ${n.slice(0, 200)}` : ""}`
 			}), await Promise.resolve(a()), o();
 		} catch (e) {
-			b({
+			y({
 				tone: "err",
-				text: wt(e, "Не удалось выполнить действие")
+				text: St(e, "Не удалось выполнить действие")
 			});
 		} finally {
-			g(null);
+			h(null);
 		}
-	}, E = (t) => T(`kick-${t.steamId}`, () => Ge(e, {
+	}, E = (t) => w(`kick-${t.steamId}`, () => He(e, {
 		steamId: t.steamId,
 		reason: u.trim() || void 0
 	})), D = (t) => {
@@ -9824,71 +9800,71 @@ function Jt({ serverId: e, players: t, playersAt: n, connected: r, liveError: i,
 		if (n !== "") {
 			let r = Number(n);
 			if (!Number.isInteger(r) || r < 1 || r > 3650) {
-				b({
+				y({
 					tone: "err",
 					text: "Срок бана должен быть целым числом от 1 до 3650 дней (или оставьте поле пустым для бессрочного бана)"
 				});
 				return;
 			}
-			return T(`ban-${t.steamId}`, () => qe(e, {
+			return w(`ban-${t.steamId}`, () => We(e, {
 				steamId: t.steamId,
 				name: t.name,
 				reason: u.trim() || void 0,
 				days: r
 			}));
 		}
-		return T(`ban-${t.steamId}`, () => Ke(e, {
+		return w(`ban-${t.steamId}`, () => Ue(e, {
 			steamId: t.steamId,
 			name: t.name,
 			reason: u.trim() || void 0
 		}));
-	}, O = (t, n) => T(`mute-${t.steamId}`, () => Ye(e, t.steamId, n)), ee = async () => {
-		v(!0);
+	}, O = (t, n) => w(`mute-${t.steamId}`, () => Ke(e, t.steamId, n)), k = async () => {
+		_(!0);
 		try {
 			await Promise.resolve(a());
 		} finally {
-			v(!1);
+			_(!1);
 		}
 	};
-	return /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-		/* @__PURE__ */ (0, I.jsxs)("div", {
+	return /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+		/* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-			children: [/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+			children: [/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 				className: "flex items-center gap-2 mb-0",
 				children: [
-					/* @__PURE__ */ (0, I.jsx)(Te, { className: "h-4 w-4" }),
+					/* @__PURE__ */ (0, L.jsx)(Ce, { className: "h-4 w-4" }),
 					" Игроки онлайн (",
-					w.length,
-					w.length === t.length ? "" : ` из ${t.length}`,
+					C.length,
+					C.length === t.length ? "" : ` из ${t.length}`,
 					")",
-					n ? /* @__PURE__ */ (0, I.jsxs)("span", {
+					n ? /* @__PURE__ */ (0, L.jsxs)("span", {
 						className: "font-normal text-xs text-muted-foreground",
-						children: ["· обновлено ", Tt(n, x)]
+						children: ["· обновлено ", Ct(n, b)]
 					}) : null
 				]
-			}) }), /* @__PURE__ */ (0, I.jsxs)(L, {
+			}) }), /* @__PURE__ */ (0, L.jsxs)(R, {
 				size: "sm",
 				variant: "outline",
-				onClick: () => void ee(),
-				disabled: _,
-				children: [_ ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Обновить список"]
+				onClick: () => void k(),
+				disabled: g,
+				children: [g ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Обновить список"]
 			})]
 		}),
-		/* @__PURE__ */ (0, I.jsxs)("div", {
+		/* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "grid grid-cols-1 md:grid-cols-[1fr_1fr_180px] gap-2 mb-3",
 			children: [
-				/* @__PURE__ */ (0, I.jsx)(B, {
+				/* @__PURE__ */ (0, L.jsx)(B, {
 					placeholder: "Фильтр по имени, SteamID или IP…",
 					value: c,
 					onChange: (e) => l(e.target.value)
 				}),
-				/* @__PURE__ */ (0, I.jsx)(B, {
+				/* @__PURE__ */ (0, L.jsx)(B, {
 					placeholder: "Причина кика или бана (необязательно)",
 					value: u,
 					onChange: (e) => d(e.target.value),
 					maxLength: 128
 				}),
-				/* @__PURE__ */ (0, I.jsx)(B, {
+				/* @__PURE__ */ (0, L.jsx)(B, {
 					placeholder: "Срок бана, дней (пусто = навсегда)",
 					value: f,
 					onChange: (e) => p(e.target.value),
@@ -9896,124 +9872,124 @@ function Jt({ serverId: e, players: t, playersAt: n, connected: r, liveError: i,
 				})
 			]
 		}),
-		!r && t.length === 0 ? /* @__PURE__ */ (0, I.jsx)("p", {
+		!r && t.length === 0 ? /* @__PURE__ */ (0, L.jsx)("p", {
 			className: "text-sm text-muted-foreground mb-3",
 			children: "RCON не подключён. Как только соединение установится, список игроков загрузится автоматически."
 		}) : null,
-		i ? /* @__PURE__ */ (0, I.jsxs)("p", {
+		i ? /* @__PURE__ */ (0, L.jsxs)("p", {
 			className: "mb-3 text-xs text-amber-300",
 			children: ["Не удалось обновить данные: ", i]
 		}) : null,
-		t.length === 0 ? r ? /* @__PURE__ */ (0, I.jsx)("p", {
+		t.length === 0 ? r ? /* @__PURE__ */ (0, L.jsx)("p", {
 			className: "text-sm text-muted-foreground",
 			children: "На сервере сейчас нет игроков — или данные ещё не получены. Нажмите «Обновить список»."
-		}) : null : w.length === 0 ? /* @__PURE__ */ (0, I.jsxs)("p", {
+		}) : null : C.length === 0 ? /* @__PURE__ */ (0, L.jsxs)("p", {
 			className: "text-sm text-muted-foreground",
 			children: [
 				"Нет игроков, подходящих под фильтр «",
 				c,
 				"»."
 			]
-		}) : /* @__PURE__ */ (0, I.jsx)("div", {
+		}) : /* @__PURE__ */ (0, L.jsx)("div", {
 			className: "overflow-x-auto rounded-md border border-border",
-			children: /* @__PURE__ */ (0, I.jsxs)("table", {
+			children: /* @__PURE__ */ (0, L.jsxs)("table", {
 				className: "w-full text-sm",
-				children: [/* @__PURE__ */ (0, I.jsx)("thead", { children: /* @__PURE__ */ (0, I.jsxs)("tr", {
+				children: [/* @__PURE__ */ (0, L.jsx)("thead", { children: /* @__PURE__ */ (0, L.jsxs)("tr", {
 					className: "text-left text-xs uppercase tracking-wide text-muted-foreground",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)("th", {
+						/* @__PURE__ */ (0, L.jsx)("th", {
 							className: "px-3 py-2",
 							children: "Игрок"
 						}),
-						/* @__PURE__ */ (0, I.jsx)("th", {
+						/* @__PURE__ */ (0, L.jsx)("th", {
 							className: "px-3 py-2",
 							children: "SteamID"
 						}),
-						/* @__PURE__ */ (0, I.jsx)("th", {
+						/* @__PURE__ */ (0, L.jsx)("th", {
 							className: "px-3 py-2 hidden md:table-cell",
 							children: "Пинг"
 						}),
-						/* @__PURE__ */ (0, I.jsx)("th", {
+						/* @__PURE__ */ (0, L.jsx)("th", {
 							className: "px-3 py-2 hidden md:table-cell",
 							children: "Здоровье"
 						}),
-						/* @__PURE__ */ (0, I.jsx)("th", {
+						/* @__PURE__ */ (0, L.jsx)("th", {
 							className: "px-3 py-2 text-right",
 							children: "Действия"
 						})
 					]
-				}) }), /* @__PURE__ */ (0, I.jsx)("tbody", { children: w.map((e) => {
+				}) }), /* @__PURE__ */ (0, L.jsx)("tbody", { children: C.map((e) => {
 					let t = e.steamId;
-					return /* @__PURE__ */ (0, I.jsxs)("tr", {
+					return /* @__PURE__ */ (0, L.jsxs)("tr", {
 						className: "border-t border-border align-top",
 						children: [
-							/* @__PURE__ */ (0, I.jsxs)("td", {
+							/* @__PURE__ */ (0, L.jsxs)("td", {
 								className: "px-3 py-2",
 								children: [
-									/* @__PURE__ */ (0, I.jsx)("div", {
+									/* @__PURE__ */ (0, L.jsx)("div", {
 										className: "font-medium",
-										children: e.name || /* @__PURE__ */ (0, I.jsx)("span", {
+										children: e.name || /* @__PURE__ */ (0, L.jsx)("span", {
 											className: "text-muted-foreground",
 											children: "Без имени"
 										})
 									}),
-									e.address ? /* @__PURE__ */ (0, I.jsx)("div", {
+									e.address ? /* @__PURE__ */ (0, L.jsx)("div", {
 										className: "font-mono text-[11px] text-muted-foreground",
 										children: e.address
 									}) : null,
-									/* @__PURE__ */ (0, I.jsxs)("div", {
+									/* @__PURE__ */ (0, L.jsxs)("div", {
 										className: "mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground",
 										title: "Время игрока на сервере: часы:минуты:секунды",
-										children: ["В игре: ", kt(e.connectedSeconds + C)]
+										children: ["В игре: ", Dt(e.connectedSeconds + S)]
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 font-mono text-xs",
 								children: e.steamId
 							}),
-							/* @__PURE__ */ (0, I.jsxs)("td", {
+							/* @__PURE__ */ (0, L.jsxs)("td", {
 								className: "px-3 py-2 hidden md:table-cell font-mono text-xs",
 								children: [e.ping, " мс"]
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 hidden md:table-cell font-mono text-xs",
 								children: e.health > 0 ? Math.round(e.health) : "—"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2",
-								children: /* @__PURE__ */ (0, I.jsxs)("div", {
+								children: /* @__PURE__ */ (0, L.jsxs)("div", {
 									className: "flex flex-wrap justify-end gap-1.5",
 									children: [
-										/* @__PURE__ */ (0, I.jsxs)(L, {
+										/* @__PURE__ */ (0, L.jsxs)(R, {
 											size: "xs",
 											variant: "outline",
 											disabled: m != null,
 											onClick: () => void E(e),
 											title: "Кикнуть игрока с сервера (kick)",
-											children: [m === `kick-${e.steamId}` ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : null, " Кик"]
+											children: [m === `kick-${e.steamId}` ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : null, " Кик"]
 										}),
-										/* @__PURE__ */ (0, I.jsxs)(L, {
+										/* @__PURE__ */ (0, L.jsxs)(R, {
 											size: "xs",
 											variant: "danger",
 											disabled: m != null,
 											onClick: () => void D(e),
 											title: f.trim() ? `Забанить на ${f.trim()} дн.` : "Забанить навсегда",
 											children: [
-												m === `ban-${e.steamId}` ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : null,
+												m === `ban-${e.steamId}` ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : null,
 												" ",
 												f.trim() ? "Бан на срок" : "Бан"
 											]
 										}),
-										/* @__PURE__ */ (0, I.jsxs)(L, {
+										/* @__PURE__ */ (0, L.jsxs)(R, {
 											size: "xs",
 											variant: "outline",
 											disabled: m != null,
 											onClick: () => void O(e, !0),
 											title: "Запретить игроку писать в чат (mute)",
-											children: [m === `mute-${e.steamId}` ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : null, " Мут"]
+											children: [m === `mute-${e.steamId}` ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : null, " Мут"]
 										}),
-										/* @__PURE__ */ (0, I.jsx)(L, {
+										/* @__PURE__ */ (0, L.jsx)(R, {
 											size: "xs",
 											variant: "ghost",
 											disabled: m != null,
@@ -10029,52 +10005,52 @@ function Jt({ serverId: e, players: t, playersAt: n, connected: r, liveError: i,
 				}) })]
 			})
 		}),
-		y ? /* @__PURE__ */ (0, I.jsx)("p", {
-			className: `mt-3 text-xs ${y.tone === "ok" ? "text-emerald-300" : "text-red-300"}`,
-			children: y.text
+		v ? /* @__PURE__ */ (0, L.jsx)("p", {
+			className: `mt-3 text-xs ${v.tone === "ok" ? "text-emerald-300" : "text-red-300"}`,
+			children: v.text
 		}) : null,
-		/* @__PURE__ */ (0, I.jsxs)("div", {
+		/* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "mt-3 text-[11px] text-muted-foreground space-y-1",
-			children: [/* @__PURE__ */ (0, I.jsxs)("p", { children: [
-				/* @__PURE__ */ (0, I.jsx)("span", {
+			children: [/* @__PURE__ */ (0, L.jsxs)("p", { children: [
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "Кик"
 				}),
 				" — ",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "kick <SteamID> \"причина\""
 				}),
 				".",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "ml-2 font-mono",
 					children: "Бан"
 				}),
 				" — ",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "banid <SteamID> \"имя\" \"причина\""
 				}),
 				f.trim() ? " с указанием срока в днях" : "",
 				"; после бана игрок кикается и конфигурация сохраняется (",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "server.writecfg"
 				}),
 				")."
-			] }), /* @__PURE__ */ (0, I.jsxs)("p", { children: [
-				/* @__PURE__ */ (0, I.jsx)("span", {
+			] }), /* @__PURE__ */ (0, L.jsxs)("p", { children: [
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "Мут / Размут"
 				}),
 				" — ",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "mute"
 				}),
 				" /",
 				" ",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "unmute"
 				}),
@@ -10084,45 +10060,45 @@ function Jt({ serverId: e, players: t, playersAt: n, connected: r, liveError: i,
 	] });
 }
 // frontend/panels/ChatPanel.tsx
-function Yt({ serverId: e, chat: t, onChanged: n }) {
-	let [r, i] = (0, h.useState)(""), [a, o] = (0, h.useState)(""), [s, c] = (0, h.useState)(!1), [l, u] = (0, h.useState)(null), [d, f] = (0, h.useState)(null), [p, m] = (0, h.useState)(!0), g = (0, h.useRef)(null);
-	(0, h.useEffect)(() => {
+function qt({ serverId: e, chat: t, onChanged: n }) {
+	let [r, i] = (0, T.useState)(""), [a, o] = (0, T.useState)(""), [s, c] = (0, T.useState)(!1), [l, u] = (0, T.useState)(null), [d, f] = (0, T.useState)(null), [p, m] = (0, T.useState)(!0), h = (0, T.useRef)(null);
+	(0, T.useEffect)(() => {
 		if (!p) return;
-		let e = g.current;
+		let e = h.current;
 		e && (e.scrollTop = e.scrollHeight);
 	}, [t.length, p]);
-	let _ = (0, h.useMemo)(() => {
+	let g = (0, T.useMemo)(() => {
 		let e = a.trim().toLowerCase();
 		return (e ? t.filter((t) => t.username.toLowerCase().includes(e) || t.message.toLowerCase().includes(e) || t.userId.toLowerCase().includes(e)) : t).slice(-150);
-	}, [t, a]), v = async () => {
+	}, [t, a]), _ = async () => {
 		let t = r.trim();
 		if (t && !s) {
 			c(!0), u(null), f(null);
 			try {
-				await We(e, t), i(""), f("Сообщение отправлено в игровой чат."), n();
+				await Ve(e, t), i(""), f("Сообщение отправлено в игровой чат."), n();
 			} catch (e) {
-				u(wt(e, "Не удалось отправить сообщение"));
+				u(St(e, "Не удалось отправить сообщение"));
 			} finally {
 				c(!1);
 			}
 		}
 	};
-	return /* @__PURE__ */ (0, I.jsxs)(yt, {
+	return /* @__PURE__ */ (0, L.jsxs)(gt, {
 		className: "flex flex-col",
 		children: [
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-				children: [/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2 mb-0",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)(N, { className: "h-4 w-4" }),
+						/* @__PURE__ */ (0, L.jsx)(ce, { className: "h-4 w-4" }),
 						" Чат сервера (",
 						t.length,
 						")"
 					]
-				}) }), /* @__PURE__ */ (0, I.jsxs)("label", {
+				}) }), /* @__PURE__ */ (0, L.jsxs)("label", {
 					className: "flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none",
-					children: [/* @__PURE__ */ (0, I.jsx)("input", {
+					children: [/* @__PURE__ */ (0, L.jsx)("input", {
 						type: "checkbox",
 						className: "accent-current",
 						checked: p,
@@ -10130,72 +10106,72 @@ function Yt({ serverId: e, chat: t, onChanged: n }) {
 					}), "Автопрокрутка"]
 				})]
 			}),
-			/* @__PURE__ */ (0, I.jsx)("div", {
+			/* @__PURE__ */ (0, L.jsx)("div", {
 				className: "flex gap-2 mb-2",
-				children: /* @__PURE__ */ (0, I.jsx)(B, {
+				children: /* @__PURE__ */ (0, L.jsx)(B, {
 					placeholder: "Фильтр по нику, SteamID или тексту…",
 					value: a,
 					onChange: (e) => o(e.target.value)
 				})
 			}),
-			/* @__PURE__ */ (0, I.jsx)("div", {
-				ref: g,
+			/* @__PURE__ */ (0, L.jsx)("div", {
+				ref: h,
 				className: "min-h-[280px] max-h-[440px] overflow-y-auto rounded-md border border-border bg-black/30 p-3 space-y-1.5",
-				children: _.length === 0 ? /* @__PURE__ */ (0, I.jsx)("p", {
+				children: g.length === 0 ? /* @__PURE__ */ (0, L.jsx)("p", {
 					className: "text-xs text-muted-foreground p-1",
 					children: t.length === 0 ? "Сообщений пока нет. Игровой чат появляется здесь в реальном времени, пока открыто подключение WebRCON." : "Нет сообщений, подходящих под фильтр."
-				}) : _.map((e) => /* @__PURE__ */ (0, I.jsxs)("div", {
+				}) : g.map((e) => /* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "text-[13px] leading-snug",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono text-[11px] text-muted-foreground mr-1.5",
-							children: Dt(e.ts)
+							children: Tt(e.ts)
 						}),
-						/* @__PURE__ */ (0, I.jsx)(z, {
+						/* @__PURE__ */ (0, L.jsx)(z, {
 							tone: e.channel === 1 ? "purple" : "zinc",
 							children: e.channel === 1 ? "Команда" : "Общий"
 						}),
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-semibold ml-1.5",
 							children: e.username || "Неизвестный"
 						}),
-						e.userId ? /* @__PURE__ */ (0, I.jsx)("span", {
+						e.userId ? /* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono text-[11px] text-muted-foreground ml-1",
 							children: e.userId
 						}) : null,
-						/* @__PURE__ */ (0, I.jsxs)("span", { children: [": ", e.message] })
+						/* @__PURE__ */ (0, L.jsxs)("span", { children: [": ", e.message] })
 					]
 				}, e.key))
 			}),
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex gap-2 mt-3",
-				children: [/* @__PURE__ */ (0, I.jsx)(B, {
+				children: [/* @__PURE__ */ (0, L.jsx)(B, {
 					placeholder: "Сообщение всем игрокам (say)…",
 					value: r,
 					onChange: (e) => i(e.target.value),
 					onKeyDown: (e) => {
-						e.key === "Enter" && v();
+						e.key === "Enter" && _();
 					},
 					maxLength: 256
-				}), /* @__PURE__ */ (0, I.jsxs)(L, {
-					onClick: () => void v(),
+				}), /* @__PURE__ */ (0, L.jsxs)(R, {
+					onClick: () => void _(),
 					disabled: s || !r.trim(),
-					children: [s ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(ge, { className: "h-3.5 w-3.5" }), " Отправить"]
+					children: [s ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(me, { className: "h-3.5 w-3.5" }), " Отправить"]
 				})]
 			}),
-			l ? /* @__PURE__ */ (0, I.jsx)("p", {
+			l ? /* @__PURE__ */ (0, L.jsx)("p", {
 				className: "mt-2 text-xs text-red-300",
 				children: l
 			}) : null,
-			d ? /* @__PURE__ */ (0, I.jsx)("p", {
+			d ? /* @__PURE__ */ (0, L.jsx)("p", {
 				className: "mt-2 text-xs text-emerald-300",
 				children: d
 			}) : null,
-			/* @__PURE__ */ (0, I.jsxs)("p", {
+			/* @__PURE__ */ (0, L.jsxs)("p", {
 				className: "mt-2 text-[11px] text-muted-foreground",
 				children: [
 					"Сообщение отправляется командой ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "say \"текст\""
 					}),
@@ -10206,7 +10182,7 @@ function Yt({ serverId: e, chat: t, onChanged: n }) {
 	});
 }
 // frontend/panels/ServerPanel.tsx
-var Xt = [
+var Jt = [
 	{
 		cvar: "server.pve",
 		label: "PvE-режим (без PvP)",
@@ -10295,19 +10271,19 @@ var Xt = [
 		defaultValue: ""
 	}
 ];
-function Zt(e) {
+function Yt(e) {
 	return e.split(/\r?\n/).map((e) => e.trim()).filter(Boolean).slice(0, 2).join(" ");
 }
-function Qt({ serverId: e, onChanged: t }) {
-	let [n, r] = (0, h.useState)(null), [i, a] = (0, h.useState)(null), [o, s] = (0, h.useState)("10"), [c, l] = (0, h.useState)("12"), [u, d] = (0, h.useState)(""), [f, p] = (0, h.useState)("rain"), [m, g] = (0, h.useState)("0.5"), [_, v] = (0, h.useState)(() => {
+function Xt({ serverId: e, onChanged: t }) {
+	let [n, r] = (0, T.useState)(null), [i, a] = (0, T.useState)(null), [o, s] = (0, T.useState)("10"), [c, l] = (0, T.useState)("12"), [u, d] = (0, T.useState)(""), [f, p] = (0, T.useState)("rain"), [m, h] = (0, T.useState)("0.5"), [g, _] = (0, T.useState)(() => {
 		let e = {};
-		for (let t of Xt) e[t.cvar] = t.defaultValue;
+		for (let t of Jt) e[t.cvar] = t.defaultValue;
 		return e;
-	}), y = async (e, n, i, o) => {
+	}), v = async (e, n, i, o) => {
 		if (!o || typeof window > "u" || window.confirm(o)) {
 			r(e), a(null);
 			try {
-				let e = await n(), r = Zt(e.output);
+				let e = await n(), r = Yt(e.output);
 				a({
 					tone: "ok",
 					text: `${i(e)}${r ? ` → ${r.slice(0, 200)}` : ""}`
@@ -10315,13 +10291,13 @@ function Qt({ serverId: e, onChanged: t }) {
 			} catch (e) {
 				a({
 					tone: "err",
-					text: wt(e, "Команда не выполнена")
+					text: St(e, "Команда не выполнена")
 				});
 			} finally {
 				r(null);
 			}
 		}
-	}, b = () => {
+	}, y = () => {
 		let t = Number(o.trim().replace(",", "."));
 		if (!Number.isFinite(t) || t < 0 || t > 3600) {
 			a({
@@ -10331,8 +10307,8 @@ function Qt({ serverId: e, onChanged: t }) {
 			return;
 		}
 		let n = Math.floor(t);
-		y("restart", () => Qe(e, n), () => `Перезапуск запланирован через ${n} с`, `Перезапустить сервер через ${n} с? Игроки будут отключены.`);
-	}, x = () => {
+		v("restart", () => Ye(e, n), () => `Перезапуск запланирован через ${n} с`, `Перезапустить сервер через ${n} с? Игроки будут отключены.`);
+	}, b = () => {
 		let t = Number(c.trim().replace(",", "."));
 		if (!Number.isFinite(t) || t < 0 || t > 24) {
 			a({
@@ -10342,8 +10318,8 @@ function Qt({ serverId: e, onChanged: t }) {
 			return;
 		}
 		let n = u === "" ? null : u === "true";
-		y("time", () => $e(e, t, n), () => `Время сервера установлено на ${t}` + (n === null ? "" : n ? " (течение времени включено)" : " (течение времени выключено)"));
-	}, S = () => {
+		v("time", () => Xe(e, t, n), () => `Время сервера установлено на ${t}` + (n === null ? "" : n ? " (течение времени включено)" : " (течение времени выключено)"));
+	}, x = () => {
 		let t = Number(m.trim().replace(",", "."));
 		if (!Number.isFinite(t) || t !== -1 && (t < 0 || t > 1)) {
 			a({
@@ -10352,10 +10328,10 @@ function Qt({ serverId: e, onChanged: t }) {
 			});
 			return;
 		}
-		let n = Ft.find((e) => e.value === f)?.label ?? f;
-		y("weather", () => et(e, f, t), () => `Погода «${n}» = ${t}`);
-	}, C = async (n) => {
-		let i = (_[n.cvar] ?? "").trim(), o = n.kind === "bool" || n.kind === "string" ? i : i.replace(",", ".");
+		let n = Nt.find((e) => e.value === f)?.label ?? f;
+		v("weather", () => Ze(e, f, t), () => `Погода «${n}» = ${t}`);
+	}, S = async (n) => {
+		let i = (g[n.cvar] ?? "").trim(), o = n.kind === "bool" || n.kind === "string" ? i : i.replace(",", ".");
 		if (n.kind === "string" && !o) a({
 			tone: "err",
 			text: `${n.label}: укажите значение`
@@ -10378,7 +10354,7 @@ function Qt({ serverId: e, onChanged: t }) {
 			}
 			r(`cvar-${n.cvar}`), a(null);
 			try {
-				let r = Zt((await tt(e, n.cvar, o)).output);
+				let r = Yt((await Qe(e, n.cvar, o)).output);
 				a({
 					tone: "ok",
 					text: `${n.cvar} = ${o} — отправлено${r ? ` → ${r.slice(0, 200)}` : ""}`
@@ -10386,79 +10362,79 @@ function Qt({ serverId: e, onChanged: t }) {
 			} catch (e) {
 				a({
 					tone: "err",
-					text: wt(e, "Не удалось изменить параметр")
+					text: St(e, "Не удалось изменить параметр")
 				});
 			} finally {
 				r(null);
 			}
 		}
 	};
-	return /* @__PURE__ */ (0, I.jsxs)("div", {
+	return /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "grid grid-cols-1 xl:grid-cols-2 gap-4",
-				children: [/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-					/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+					/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 						className: "flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, I.jsx)(me, { className: "h-4 w-4" }), " Управление сервером"]
+						children: [/* @__PURE__ */ (0, L.jsx)(fe, { className: "h-4 w-4" }), " Управление сервером"]
 					}) }),
-					/* @__PURE__ */ (0, I.jsx)("p", {
+					/* @__PURE__ */ (0, L.jsx)("p", {
 						className: "text-xs text-muted-foreground mb-3",
 						children: "Сохранение мира и запись конфигурации безопасны для игроков. Перезапуск отключает всех игроков через указанное число секунд."
 					}),
-					/* @__PURE__ */ (0, I.jsxs)("div", {
+					/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "flex flex-wrap gap-2 mb-3",
-						children: [/* @__PURE__ */ (0, I.jsxs)(L, {
+						children: [/* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
 							variant: "outline",
 							disabled: n != null,
-							onClick: () => void y("save", () => Xe(e), () => "Мир сохранён (server.save)"),
-							children: [n === "save" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(me, { className: "h-3.5 w-3.5" }), " Сохранить мир"]
-						}), /* @__PURE__ */ (0, I.jsxs)(L, {
+							onClick: () => void v("save", () => qe(e), () => "Мир сохранён (server.save)"),
+							children: [n === "save" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(fe, { className: "h-3.5 w-3.5" }), " Сохранить мир"]
+						}), /* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
 							variant: "outline",
 							disabled: n != null,
-							onClick: () => void y("writecfg", () => Ze(e), () => "Конфигурация записана (server.writecfg)"),
-							children: [n === "writecfg" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(me, { className: "h-3.5 w-3.5" }), " Записать конфиг"]
+							onClick: () => void v("writecfg", () => Je(e), () => "Конфигурация записана (server.writecfg)"),
+							children: [n === "writecfg" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(fe, { className: "h-3.5 w-3.5" }), " Записать конфиг"]
 						})]
 					}),
-					/* @__PURE__ */ (0, I.jsxs)("div", {
+					/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "flex flex-wrap gap-2 items-center",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)(B, {
+							/* @__PURE__ */ (0, L.jsx)(B, {
 								value: o,
 								onChange: (e) => s(e.target.value),
 								inputMode: "numeric",
 								className: "w-28 font-mono",
 								"aria-label": "Задержка перезапуска в секундах"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("span", {
+							/* @__PURE__ */ (0, L.jsx)("span", {
 								className: "text-xs text-muted-foreground",
 								children: "секунд до перезапуска"
 							}),
-							/* @__PURE__ */ (0, I.jsxs)(L, {
+							/* @__PURE__ */ (0, L.jsxs)(R, {
 								size: "sm",
 								variant: "danger",
 								disabled: n != null,
-								onClick: () => b(),
-								children: [n === "restart" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Перезапустить сервер"]
+								onClick: () => y(),
+								children: [n === "restart" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Перезапустить сервер"]
 							})
 						]
 					})
-				] }), /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-					/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+				] }), /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+					/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 						className: "flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, I.jsx)(j, { className: "h-4 w-4" }), " Время и погода"]
+						children: [/* @__PURE__ */ (0, L.jsx)(re, { className: "h-4 w-4" }), " Время и погода"]
 					}) }),
-					/* @__PURE__ */ (0, I.jsx)("div", {
+					/* @__PURE__ */ (0, L.jsx)("div", {
 						className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5",
 						children: "Время сервера"
 					}),
-					/* @__PURE__ */ (0, I.jsxs)("div", {
+					/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "grid grid-cols-1 sm:grid-cols-[120px_1fr_auto] gap-2 mb-3",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)(B, {
+							/* @__PURE__ */ (0, L.jsx)(B, {
 								value: c,
 								onChange: (e) => l(e.target.value),
 								inputMode: "decimal",
@@ -10466,80 +10442,80 @@ function Qt({ serverId: e, onChanged: t }) {
 								"aria-label": "Время сервера (0–24)",
 								placeholder: "0–24"
 							}),
-							/* @__PURE__ */ (0, I.jsxs)(bt, {
+							/* @__PURE__ */ (0, L.jsxs)(vt, {
 								value: u,
 								onValueChange: d,
 								placeholder: "Течение времени — не менять",
-								children: [/* @__PURE__ */ (0, I.jsx)(xt, {
+								children: [/* @__PURE__ */ (0, L.jsx)(yt, {
 									value: "true",
 									children: "Включить течение времени (env.progresstime true)"
-								}), /* @__PURE__ */ (0, I.jsx)(xt, {
+								}), /* @__PURE__ */ (0, L.jsx)(yt, {
 									value: "false",
 									children: "Выключить течение времени (env.progresstime false)"
 								})]
 							}),
-							/* @__PURE__ */ (0, I.jsxs)(L, {
+							/* @__PURE__ */ (0, L.jsxs)(R, {
 								size: "sm",
 								disabled: n != null,
-								onClick: () => x(),
-								children: [n === "time" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(j, { className: "h-3.5 w-3.5" }), " Установить"]
+								onClick: () => b(),
+								children: [n === "time" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(re, { className: "h-3.5 w-3.5" }), " Установить"]
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, I.jsxs)("div", {
+					/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5",
-						children: [/* @__PURE__ */ (0, I.jsx)(M, { className: "inline h-3.5 w-3.5 mr-1" }), " Погода"]
+						children: [/* @__PURE__ */ (0, L.jsx)(ie, { className: "inline h-3.5 w-3.5 mr-1" }), " Погода"]
 					}),
-					/* @__PURE__ */ (0, I.jsxs)("div", {
+					/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "grid grid-cols-1 sm:grid-cols-[1fr_120px_auto] gap-2",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)(bt, {
+							/* @__PURE__ */ (0, L.jsx)(vt, {
 								value: f,
 								onValueChange: p,
 								placeholder: "Тип погоды",
-								children: Ft.map((e) => /* @__PURE__ */ (0, I.jsx)(xt, {
+								children: Nt.map((e) => /* @__PURE__ */ (0, L.jsx)(yt, {
 									value: e.value,
 									children: e.label
 								}, e.value))
 							}),
-							/* @__PURE__ */ (0, I.jsx)(B, {
+							/* @__PURE__ */ (0, L.jsx)(B, {
 								value: m,
-								onChange: (e) => g(e.target.value),
+								onChange: (e) => h(e.target.value),
 								inputMode: "decimal",
 								className: "font-mono",
 								"aria-label": "Значение погоды от 0 до 1 или -1",
 								placeholder: "0…1 или -1"
 							}),
-							/* @__PURE__ */ (0, I.jsxs)(L, {
+							/* @__PURE__ */ (0, L.jsxs)(R, {
 								size: "sm",
 								disabled: n != null,
-								onClick: () => S(),
-								children: [n === "weather" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(M, { className: "h-3.5 w-3.5" }), " Применить"]
+								onClick: () => x(),
+								children: [n === "weather" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(ie, { className: "h-3.5 w-3.5" }), " Применить"]
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, I.jsxs)("p", {
+					/* @__PURE__ */ (0, L.jsxs)("p", {
 						className: "mt-2 text-[11px] text-muted-foreground",
 						children: [
 							"Время: ",
-							/* @__PURE__ */ (0, I.jsx)("span", {
+							/* @__PURE__ */ (0, L.jsx)("span", {
 								className: "font-mono",
 								children: "env.time <0–24>"
 							}),
 							" (например, 14.5 = 14:30). Погода:",
 							" ",
-							/* @__PURE__ */ (0, I.jsx)("span", {
+							/* @__PURE__ */ (0, L.jsx)("span", {
 								className: "font-mono",
 								children: "0"
 							}),
 							" — выключено, ",
-							/* @__PURE__ */ (0, I.jsx)("span", {
+							/* @__PURE__ */ (0, L.jsx)("span", {
 								className: "font-mono",
 								children: "1"
 							}),
 							" — максимум,",
 							" ",
-							/* @__PURE__ */ (0, I.jsx)("span", {
+							/* @__PURE__ */ (0, L.jsx)("span", {
 								className: "font-mono",
 								children: "-1"
 							}),
@@ -10548,70 +10524,70 @@ function Qt({ serverId: e, onChanged: t }) {
 					})
 				] })]
 			}),
-			i ? /* @__PURE__ */ (0, I.jsx)("div", {
+			i ? /* @__PURE__ */ (0, L.jsx)("div", {
 				className: `rounded-md border px-3 py-2 text-xs ${i.tone === "ok" ? "border-emerald-700/40 bg-emerald-950/30 text-emerald-300" : "border-red-700/40 bg-red-950/30 text-red-300"}`,
 				children: i.text
 			}) : null,
-			/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-				/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+			/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+				/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2",
-					children: [/* @__PURE__ */ (0, I.jsx)(Ee, { className: "h-4 w-4" }), " Множители и параметры сервера (cvars)"]
+					children: [/* @__PURE__ */ (0, L.jsx)(we, { className: "h-4 w-4" }), " Множители и параметры сервера (cvars)"]
 				}) }),
-				/* @__PURE__ */ (0, I.jsxs)("p", {
+				/* @__PURE__ */ (0, L.jsxs)("p", {
 					className: "text-xs text-muted-foreground mb-3",
 					children: [
 						"Значения применяются командой ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "cvar value"
 						}),
 						" и сохраняются после",
 						" ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "server.writecfg"
 						}),
 						". Доступны только проверенные параметры Rust."
 					]
 				}),
-				/* @__PURE__ */ (0, I.jsx)("div", {
+				/* @__PURE__ */ (0, L.jsx)("div", {
 					className: "space-y-2",
-					children: Xt.map((e) => {
-						let t = _[e.cvar] ?? "", r = n === `cvar-${e.cvar}`;
-						return /* @__PURE__ */ (0, I.jsxs)("div", {
+					children: Jt.map((e) => {
+						let t = g[e.cvar] ?? "", r = n === `cvar-${e.cvar}`;
+						return /* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-3 border-t border-border pt-2 first:border-t-0 first:pt-0",
-							children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+							children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 								className: "lg:w-80 shrink-0",
-								children: [/* @__PURE__ */ (0, I.jsx)("div", {
+								children: [/* @__PURE__ */ (0, L.jsx)("div", {
 									className: "text-sm font-medium",
 									children: e.label
-								}), /* @__PURE__ */ (0, I.jsxs)("div", {
+								}), /* @__PURE__ */ (0, L.jsxs)("div", {
 									className: "font-mono text-[11px] text-muted-foreground",
-									children: [e.cvar, e.hint ? /* @__PURE__ */ (0, I.jsxs)("span", {
+									children: [e.cvar, e.hint ? /* @__PURE__ */ (0, L.jsxs)("span", {
 										className: "font-sans",
 										children: [" · ", e.hint]
 									}) : null]
 								})]
-							}), /* @__PURE__ */ (0, I.jsxs)("div", {
+							}), /* @__PURE__ */ (0, L.jsxs)("div", {
 								className: "flex-1 flex gap-1.5",
-								children: [e.kind === "bool" ? /* @__PURE__ */ (0, I.jsxs)(bt, {
+								children: [e.kind === "bool" ? /* @__PURE__ */ (0, L.jsxs)(vt, {
 									value: t,
-									onValueChange: (t) => v((n) => ({
+									onValueChange: (t) => _((n) => ({
 										...n,
 										[e.cvar]: t
 									})),
 									placeholder: "значение",
 									className: "max-w-56 font-mono",
-									children: [/* @__PURE__ */ (0, I.jsx)(xt, {
+									children: [/* @__PURE__ */ (0, L.jsx)(yt, {
 										value: "true",
 										children: "true — включено"
-									}), /* @__PURE__ */ (0, I.jsx)(xt, {
+									}), /* @__PURE__ */ (0, L.jsx)(yt, {
 										value: "false",
 										children: "false — выключено"
 									})]
-								}) : /* @__PURE__ */ (0, I.jsx)(B, {
+								}) : /* @__PURE__ */ (0, L.jsx)(B, {
 									value: t,
-									onChange: (t) => v((n) => ({
+									onChange: (t) => _((n) => ({
 										...n,
 										[e.cvar]: t.target.value
 									})),
@@ -10620,33 +10596,33 @@ function Qt({ serverId: e, onChanged: t }) {
 									className: e.kind === "string" ? "" : "max-w-56 font-mono",
 									placeholder: e.kind === "string" ? e.cvar === "server.hostname" ? "Название сервера в списке" : "Описание сервера" : (e.kind, `${e.min}…${e.max}`),
 									"aria-label": e.label
-								}), /* @__PURE__ */ (0, I.jsxs)(L, {
+								}), /* @__PURE__ */ (0, L.jsxs)(R, {
 									size: "sm",
 									variant: "outline",
 									disabled: n != null,
-									onClick: () => void C(e),
-									children: [r ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Задать"]
+									onClick: () => void S(e),
+									children: [r ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Задать"]
 								})]
 							})]
 						}, e.cvar);
 					})
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "mt-3 flex flex-wrap gap-1.5",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)(z, {
+						/* @__PURE__ */ (0, L.jsx)(z, {
 							tone: "zinc",
 							children: "bool: true / false"
 						}),
-						/* @__PURE__ */ (0, I.jsx)(z, {
+						/* @__PURE__ */ (0, L.jsx)(z, {
 							tone: "zinc",
 							children: "int: целое число"
 						}),
-						/* @__PURE__ */ (0, I.jsx)(z, {
+						/* @__PURE__ */ (0, L.jsx)(z, {
 							tone: "zinc",
 							children: "number: дробное число"
 						}),
-						/* @__PURE__ */ (0, I.jsx)(z, {
+						/* @__PURE__ */ (0, L.jsx)(z, {
 							tone: "zinc",
 							children: "string: текст"
 						})
@@ -10657,27 +10633,27 @@ function Qt({ serverId: e, onChanged: t }) {
 	});
 }
 // frontend/panels/OxidePanel.tsx
-var $t = /^[A-Za-z0-9_]{1,64}$/;
-function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: i, onChanged: a }) {
-	let [o, s] = (0, h.useState)([]), [c, l] = (0, h.useState)([]), [u, d] = (0, h.useState)([]), [f, p] = (0, h.useState)(!1), [m, g] = (0, h.useState)(!1), [_, v] = (0, h.useState)(null), [y, b] = (0, h.useState)(null), [x, S] = (0, h.useState)(null), [C, w] = (0, h.useState)(""), [T, E] = (0, h.useState)("grant"), [D, O] = (0, h.useState)("user"), [ee, te] = (0, h.useState)(""), [k, ne] = (0, h.useState)(""), [A, re] = (0, h.useState)(""), [ie, j] = (0, h.useState)(""), [M, ae] = (0, h.useState)(""), oe = (0, h.useCallback)(async (n = !1) => {
+var Zt = /^[A-Za-z0-9_]{1,64}$/;
+function Qt({ serverId: e, available: t, version: n, refreshKey: r, onDetected: i, onChanged: a }) {
+	let [o, s] = (0, T.useState)([]), [c, l] = (0, T.useState)([]), [u, d] = (0, T.useState)([]), [f, p] = (0, T.useState)(!1), [m, h] = (0, T.useState)(!1), [g, _] = (0, T.useState)(null), [v, y] = (0, T.useState)(null), [b, x] = (0, T.useState)(null), [S, C] = (0, T.useState)(""), [w, E] = (0, T.useState)("grant"), [D, O] = (0, T.useState)("user"), [k, ee] = (0, T.useState)(""), [te, ne] = (0, T.useState)(""), [A, re] = (0, T.useState)(""), [ie, j] = (0, T.useState)(""), [M, ae] = (0, T.useState)(""), se = (0, T.useCallback)(async (n = !1) => {
 		if (n || t !== !1) {
-			p(!0), v(null);
+			p(!0), _(null);
 			try {
-				let t = await nt(e);
+				let t = await $e(e);
 				if (!t.oxide) {
-					i(!1), s([]), l([]), d([]), g(!0);
+					i(!1), s([]), l([]), d([]), h(!0);
 					return;
 				}
 				i(!0), s(t.plugins);
 				try {
-					let t = await rt(e);
+					let t = await et(e);
 					t.oxide ? (l(t.groups), d(t.permissions)) : (i(!1), l([]), d([]));
 				} catch {
 					l([]), d([]);
 				}
-				g(!0);
+				h(!0);
 			} catch (e) {
-				v(wt(e, "Не удалось получить данные Oxide/uMod"));
+				_(St(e, "Не удалось получить данные Oxide/uMod"));
 			} finally {
 				p(!1);
 			}
@@ -10687,289 +10663,289 @@ function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: 
 		t,
 		i
 	]);
-	(0, h.useEffect)(() => {
-		t !== !1 && oe();
+	(0, T.useEffect)(() => {
+		t !== !1 && se();
 	}, [
 		e,
 		r,
 		t,
-		oe
-	]), (0, h.useEffect)(() => {
-		s([]), l([]), d([]), g(!1), S(null), v(null);
+		se
+	]), (0, T.useEffect)(() => {
+		s([]), l([]), d([]), h(!1), x(null), _(null);
 	}, [e]);
-	let se = async (e, t, n, r = {}) => {
+	let ce = async (e, t, n, r = {}) => {
 		if (r.confirmText && typeof window < "u" && !window.confirm(r.confirmText)) return !1;
-		b(e), S(null);
+		y(e), x(null);
 		try {
 			let e = await t(), i = e.output.split(/\r?\n/).map((e) => e.trim()).filter(Boolean).slice(0, 2).join(" ");
-			return S({
+			return x({
 				tone: "ok",
 				text: `${n(e)}${i ? ` → ${i.slice(0, 220)}` : ""}`
-			}), a(), r.reload !== !1 && await oe(!0), !0;
+			}), a(), r.reload !== !1 && await se(!0), !0;
 		} catch (e) {
-			let t = wt(e, "Команда Oxide не выполнена");
-			return /Oxide\/uMod не обнаружен/i.test(t) && i(!1), S({
+			let t = St(e, "Команда Oxide не выполнена");
+			return /Oxide\/uMod не обнаружен/i.test(t) && i(!1), x({
 				tone: "err",
 				text: t
 			}), !1;
 		} finally {
-			b(null);
+			y(null);
 		}
-	}, le = (t) => se(`reload-${t}`, () => it(e, t), () => `Плагин ${t} перезагружается`), N = () => se("reload-all", () => it(e, "*"), () => "Перезагрузка всех плагинов запущена", { confirmText: "Перезагрузить все плагины Oxide (oxide.reload *)?" }), ue = async () => {
-		let t = C.trim().replace(/\.cs$/i, "");
-		t ? $t.test(t) ? await se(`load-${t}`, () => at(e, t), () => `Плагин ${t} загружается`) && w("") : S({
+	}, le = (t) => ce(`reload-${t}`, () => tt(e, t), () => `Плагин ${t} перезагружается`), ue = () => ce("reload-all", () => tt(e, "*"), () => "Перезагрузка всех плагинов запущена", { confirmText: "Перезагрузить все плагины Oxide (oxide.reload *)?" }), fe = async () => {
+		let t = S.trim().replace(/\.cs$/i, "");
+		t ? Zt.test(t) ? await ce(`load-${t}`, () => nt(e, t), () => `Плагин ${t} загружается`) && C("") : x({
 			tone: "err",
 			text: "Имя плагина: латинские буквы, цифры и _, до 64 символов (без пробелов и пути)"
-		}) : S({
+		}) : x({
 			tone: "err",
 			text: "Укажите имя файла плагина без .cs (например, Kits)"
 		});
-	}, fe = (t) => se(`unload-${t}`, () => ot(e, t), () => `Плагин ${t} выгружается`, { confirmText: `Выгрузить плагин ${t}? Его команды перестанут работать до следующей загрузки.` }), me = () => {
-		let t = ee.trim(), n = k.trim();
-		!t || !n ? S({
+	}, pe = (t) => ce(`unload-${t}`, () => rt(e, t), () => `Плагин ${t} выгружается`, { confirmText: `Выгрузить плагин ${t}? Его команды перестанут работать до следующей загрузки.` }), me = () => {
+		let t = k.trim(), n = te.trim();
+		!t || !n ? x({
 			tone: "err",
 			text: "Укажите цель (SteamID или имя группы) и право (например, kits.use)"
-		}) : se("permission", () => st(e, {
-			op: T,
+		}) : ce("permission", () => it(e, {
+			op: w,
 			kind: D,
 			target: t,
 			permission: n
-		}), () => T === "grant" ? `Право ${n} выдано (${D === "group" ? "группа" : "игрок"} ${t})` : `Право ${n} отозвано (${D === "group" ? "группа" : "игрок"} ${t})`);
+		}), () => w === "grant" ? `Право ${n} выдано (${D === "group" ? "группа" : "игрок"} ${t})` : `Право ${n} отозвано (${D === "group" ? "группа" : "игрок"} ${t})`);
 	}, he = (t) => {
 		let n = A.trim();
-		n ? se(`group-${t}`, () => ct(e, t, n), () => t === "add" ? `Группа ${n} создана` : `Группа ${n} удалена`, t === "remove" ? { confirmText: `Удалить группу ${n}?` } : {}) : S({
+		n ? ce(`group-${t}`, () => at(e, t, n), () => t === "add" ? `Группа ${n} создана` : `Группа ${n} удалена`, t === "remove" ? { confirmText: `Удалить группу ${n}?` } : {}) : x({
 			tone: "err",
 			text: "Укажите имя группы (латинские буквы, цифры, _ . -)"
 		});
 	}, ge = (t) => {
 		let n = ie.trim(), r = M.trim();
-		!n || !r ? S({
+		!n || !r ? x({
 			tone: "err",
 			text: "Укажите SteamID (или имя) игрока и группу"
-		}) : se(`usergroup-${t}`, () => lt(e, {
+		}) : ce(`usergroup-${t}`, () => ot(e, {
 			op: t,
 			userId: n,
 			group: r
 		}), () => t === "add" ? `Игрок ${n} добавлен в группу ${r}` : `Игрок ${n} убран из группы ${r}`);
 	};
-	return t === !1 ? /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-		/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+	return t === !1 ? /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+		/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 			className: "flex items-center gap-2",
-			children: [/* @__PURE__ */ (0, I.jsx)(we, { className: "h-4 w-4 text-amber-300" }), " Oxide / uMod не обнаружен на этом сервере"]
+			children: [/* @__PURE__ */ (0, L.jsx)(Se, { className: "h-4 w-4 text-amber-300" }), " Oxide / uMod не обнаружен на этом сервере"]
 		}) }),
-		/* @__PURE__ */ (0, I.jsxs)("p", {
+		/* @__PURE__ */ (0, L.jsxs)("p", {
 			className: "text-sm text-muted-foreground mb-2",
 			children: [
 				"Сервер работает на ванильном Rust (или на неподдерживаемом Carbon), поэтому управление плагинами и правами Oxide/uMod недоступно: команды ",
-				/* @__PURE__ */ (0, I.jsx)("span", {
+				/* @__PURE__ */ (0, L.jsx)("span", {
 					className: "font-mono",
 					children: "oxide.*"
 				}),
 				" на нём не выполняются."
 			]
 		}),
-		/* @__PURE__ */ (0, I.jsx)("p", {
+		/* @__PURE__ */ (0, L.jsx)("p", {
 			className: "text-sm text-muted-foreground mb-3",
 			children: "Остальные разделы вкладки (консоль, игроки, чат, сервер, баны, журнал) продолжают работать как обычно. Если вы только что установили Oxide/uMod — перезапустите сервер и проверьте снова."
 		}),
-		/* @__PURE__ */ (0, I.jsxs)("div", {
+		/* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "flex flex-wrap items-center gap-2",
-			children: [/* @__PURE__ */ (0, I.jsxs)(L, {
+			children: [/* @__PURE__ */ (0, L.jsxs)(R, {
 				size: "sm",
 				variant: "outline",
 				disabled: f,
-				onClick: () => void oe(!0),
-				children: [f ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Проверить снова"]
-			}), f ? /* @__PURE__ */ (0, I.jsx)("span", {
+				onClick: () => void se(!0),
+				children: [f ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Проверить снова"]
+			}), f ? /* @__PURE__ */ (0, L.jsx)("span", {
 				className: "text-xs text-muted-foreground",
 				children: "Опрос сервера…"
 			}) : null]
 		}),
-		_ ? /* @__PURE__ */ (0, I.jsx)("p", {
+		g ? /* @__PURE__ */ (0, L.jsx)("p", {
 			className: "mt-2 text-xs text-red-300",
-			children: _
+			children: g
 		}) : null
-	] }) : f && !m ? /* @__PURE__ */ (0, I.jsxs)("div", {
+	] }) : f && !m ? /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, I.jsx)(St, { className: "h-8 w-72" }),
-			/* @__PURE__ */ (0, I.jsx)(St, { className: "h-64 w-full" }),
-			/* @__PURE__ */ (0, I.jsx)(St, { className: "h-48 w-full" })
+			/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-8 w-72" }),
+			/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-64 w-full" }),
+			/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-48 w-full" })
 		]
-	}) : _ && !m ? /* @__PURE__ */ (0, I.jsxs)(yt, { children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+	}) : g && !m ? /* @__PURE__ */ (0, L.jsxs)(gt, { children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "flex items-center gap-2 text-sm text-red-300",
 		children: [
-			/* @__PURE__ */ (0, I.jsx)(we, { className: "h-4 w-4 shrink-0" }),
+			/* @__PURE__ */ (0, L.jsx)(Se, { className: "h-4 w-4 shrink-0" }),
 			" ",
-			_
+			g
 		]
-	}), /* @__PURE__ */ (0, I.jsxs)(L, {
+	}), /* @__PURE__ */ (0, L.jsxs)(R, {
 		size: "sm",
 		variant: "outline",
 		className: "mt-3",
 		disabled: f,
-		onClick: () => void oe(!0),
-		children: [f ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Повторить"]
-	})] }) : /* @__PURE__ */ (0, I.jsxs)("div", {
+		onClick: () => void se(!0),
+		children: [f ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Повторить"]
+	})] }) : /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2",
-				children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2",
 					children: [
-						/* @__PURE__ */ (0, I.jsxs)(z, {
+						/* @__PURE__ */ (0, L.jsxs)(z, {
 							tone: "blue",
 							children: ["Oxide / uMod", n ? ` ${n}` : ""]
 						}),
-						/* @__PURE__ */ (0, I.jsxs)(z, {
+						/* @__PURE__ */ (0, L.jsxs)(z, {
 							tone: "zinc",
 							children: ["плагинов: ", o.length]
 						}),
-						/* @__PURE__ */ (0, I.jsxs)(z, {
+						/* @__PURE__ */ (0, L.jsxs)(z, {
 							tone: "zinc",
 							children: ["групп: ", c.length]
 						}),
-						/* @__PURE__ */ (0, I.jsxs)(z, {
+						/* @__PURE__ */ (0, L.jsxs)(z, {
 							tone: "zinc",
 							children: ["прав: ", u.length]
 						}),
-						f ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3.5 w-3.5 text-muted-foreground" }) : null
+						f ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3.5 w-3.5 text-muted-foreground" }) : null
 					]
-				}), /* @__PURE__ */ (0, I.jsxs)("div", {
+				}), /* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-wrap gap-2",
-					children: [/* @__PURE__ */ (0, I.jsxs)(L, {
+					children: [/* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "sm",
 						variant: "outline",
-						disabled: y != null || f,
-						onClick: () => void oe(!0),
-						children: [/* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Обновить"]
-					}), /* @__PURE__ */ (0, I.jsxs)(L, {
+						disabled: v != null || f,
+						onClick: () => void se(!0),
+						children: [/* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Обновить"]
+					}), /* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "sm",
 						variant: "outline",
-						disabled: y != null,
-						onClick: () => void N(),
-						children: [y === "reload-all" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Перезагрузить все"]
+						disabled: v != null,
+						onClick: () => void ue(),
+						children: [v === "reload-all" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Перезагрузить все"]
 					})]
 				})]
 			}),
-			x ? /* @__PURE__ */ (0, I.jsx)("div", {
-				className: `rounded-md border px-3 py-2 text-xs ${x.tone === "ok" ? "border-emerald-700/40 bg-emerald-950/30 text-emerald-300" : "border-red-700/40 bg-red-950/30 text-red-300"}`,
-				children: x.text
+			b ? /* @__PURE__ */ (0, L.jsx)("div", {
+				className: `rounded-md border px-3 py-2 text-xs ${b.tone === "ok" ? "border-emerald-700/40 bg-emerald-950/30 text-emerald-300" : "border-red-700/40 bg-red-950/30 text-red-300"}`,
+				children: b.text
 			}) : null,
-			/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-				/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+			/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+				/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)(de, { className: "h-4 w-4" }),
+						/* @__PURE__ */ (0, L.jsx)(N, { className: "h-4 w-4" }),
 						" Плагины Oxide (",
 						o.length,
 						")"
 					]
 				}) }),
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-col sm:flex-row gap-2 mb-3",
-					children: [/* @__PURE__ */ (0, I.jsx)(B, {
+					children: [/* @__PURE__ */ (0, L.jsx)(B, {
 						placeholder: "Загрузить плагин из файла: имя без .cs (например, Kits)",
-						value: C,
-						onChange: (e) => w(e.target.value),
+						value: S,
+						onChange: (e) => C(e.target.value),
 						onKeyDown: (e) => {
-							e.key === "Enter" && ue();
+							e.key === "Enter" && fe();
 						},
 						className: "font-mono sm:max-w-96",
 						maxLength: 64,
 						spellCheck: !1,
 						autoComplete: "off"
-					}), /* @__PURE__ */ (0, I.jsxs)(L, {
+					}), /* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "sm",
 						variant: "outline",
-						disabled: y != null || !C.trim(),
-						onClick: () => void ue(),
-						children: [y?.startsWith("load-") ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Загрузить плагин"]
+						disabled: v != null || !S.trim(),
+						onClick: () => void fe(),
+						children: [v?.startsWith("load-") ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Загрузить плагин"]
 					})]
 				}),
-				o.length === 0 ? /* @__PURE__ */ (0, I.jsxs)("p", {
+				o.length === 0 ? /* @__PURE__ */ (0, L.jsxs)("p", {
 					className: "text-sm text-muted-foreground",
 					children: [
 						"Плагинов нет — или список не получен. Файлы плагинов должны лежать в",
 						" ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "oxide/plugins"
 						}),
 						" на сервере."
 					]
-				}) : /* @__PURE__ */ (0, I.jsx)("div", {
+				}) : /* @__PURE__ */ (0, L.jsx)("div", {
 					className: "overflow-x-auto rounded-md border border-border",
-					children: /* @__PURE__ */ (0, I.jsxs)("table", {
+					children: /* @__PURE__ */ (0, L.jsxs)("table", {
 						className: "w-full text-sm",
-						children: [/* @__PURE__ */ (0, I.jsx)("thead", { children: /* @__PURE__ */ (0, I.jsxs)("tr", {
+						children: [/* @__PURE__ */ (0, L.jsx)("thead", { children: /* @__PURE__ */ (0, L.jsxs)("tr", {
 							className: "text-left text-xs uppercase tracking-wide text-muted-foreground",
 							children: [
-								/* @__PURE__ */ (0, I.jsx)("th", {
+								/* @__PURE__ */ (0, L.jsx)("th", {
 									className: "px-3 py-2",
 									children: "Плагин"
 								}),
-								/* @__PURE__ */ (0, I.jsx)("th", {
+								/* @__PURE__ */ (0, L.jsx)("th", {
 									className: "px-3 py-2 hidden sm:table-cell",
 									children: "Версия"
 								}),
-								/* @__PURE__ */ (0, I.jsx)("th", {
+								/* @__PURE__ */ (0, L.jsx)("th", {
 									className: "px-3 py-2 hidden md:table-cell",
 									children: "Автор"
 								}),
-								/* @__PURE__ */ (0, I.jsx)("th", {
+								/* @__PURE__ */ (0, L.jsx)("th", {
 									className: "px-3 py-2 hidden lg:table-cell",
 									children: "Файл"
 								}),
-								/* @__PURE__ */ (0, I.jsx)("th", {
+								/* @__PURE__ */ (0, L.jsx)("th", {
 									className: "px-3 py-2 text-right",
 									children: "Действия"
 								})
 							]
-						}) }), /* @__PURE__ */ (0, I.jsx)("tbody", { children: o.map((e) => /* @__PURE__ */ (0, I.jsxs)("tr", {
+						}) }), /* @__PURE__ */ (0, L.jsx)("tbody", { children: o.map((e) => /* @__PURE__ */ (0, L.jsxs)("tr", {
 							className: "border-t border-border align-top",
 							children: [
-								/* @__PURE__ */ (0, I.jsxs)("td", {
+								/* @__PURE__ */ (0, L.jsxs)("td", {
 									className: "px-3 py-2",
-									children: [/* @__PURE__ */ (0, I.jsx)("div", {
+									children: [/* @__PURE__ */ (0, L.jsx)("div", {
 										className: "font-medium",
 										children: e.name
-									}), e.title && e.title !== e.name ? /* @__PURE__ */ (0, I.jsx)("div", {
+									}), e.title && e.title !== e.name ? /* @__PURE__ */ (0, L.jsx)("div", {
 										className: "text-[11px] text-muted-foreground",
 										children: e.title
 									}) : null]
 								}),
-								/* @__PURE__ */ (0, I.jsx)("td", {
+								/* @__PURE__ */ (0, L.jsx)("td", {
 									className: "px-3 py-2 hidden sm:table-cell font-mono text-xs",
 									children: e.version || "—"
 								}),
-								/* @__PURE__ */ (0, I.jsx)("td", {
+								/* @__PURE__ */ (0, L.jsx)("td", {
 									className: "px-3 py-2 hidden md:table-cell text-xs text-muted-foreground",
 									children: e.author || "—"
 								}),
-								/* @__PURE__ */ (0, I.jsxs)("td", {
+								/* @__PURE__ */ (0, L.jsxs)("td", {
 									className: "px-3 py-2 hidden lg:table-cell font-mono text-[11px] text-muted-foreground",
 									children: [e.file, e.durationSeconds == null ? "" : ` · ${e.durationSeconds.toFixed(2)} с`]
 								}),
-								/* @__PURE__ */ (0, I.jsx)("td", {
+								/* @__PURE__ */ (0, L.jsx)("td", {
 									className: "px-3 py-2",
-									children: /* @__PURE__ */ (0, I.jsxs)("div", {
+									children: /* @__PURE__ */ (0, L.jsxs)("div", {
 										className: "flex justify-end gap-1.5",
-										children: [/* @__PURE__ */ (0, I.jsxs)(L, {
+										children: [/* @__PURE__ */ (0, L.jsxs)(R, {
 											size: "xs",
 											variant: "outline",
-											disabled: y != null,
+											disabled: v != null,
 											onClick: () => void le(e.name),
 											title: "oxide.reload <плагин>",
-											children: [y === `reload-${e.name}` ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : null, " Перезагрузить"]
-										}), /* @__PURE__ */ (0, I.jsxs)(L, {
+											children: [v === `reload-${e.name}` ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : null, " Перезагрузить"]
+										}), /* @__PURE__ */ (0, L.jsxs)(R, {
 											size: "xs",
 											variant: "danger",
-											disabled: y != null,
-											onClick: () => void fe(e.name),
+											disabled: v != null,
+											onClick: () => void pe(e.name),
 											title: "oxide.unload <плагин>",
-											children: [y === `unload-${e.name}` ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : null, " Выгрузить"]
+											children: [v === `unload-${e.name}` ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : null, " Выгрузить"]
 										})]
 									})
 								})
@@ -10977,17 +10953,17 @@ function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: 
 						}, `${e.index}-${e.file}`)) })]
 					})
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("p", {
+				/* @__PURE__ */ (0, L.jsxs)("p", {
 					className: "mt-2 text-[11px] text-muted-foreground",
 					children: [
 						"«Загрузить плагин» выполняет ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "oxide.load <имя>"
 						}),
 						" для файла из",
 						" ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "oxide/plugins"
 						}),
@@ -10995,136 +10971,136 @@ function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: 
 					]
 				})
 			] }),
-			/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-				/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+			/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+				/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2",
-					children: [/* @__PURE__ */ (0, I.jsx)(ce, { className: "h-4 w-4" }), " Права и группы Oxide"]
+					children: [/* @__PURE__ */ (0, L.jsx)(oe, { className: "h-4 w-4" }), " Права и группы Oxide"]
 				}) }),
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4",
-					children: [/* @__PURE__ */ (0, I.jsxs)("div", { children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, L.jsxs)("div", { children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5 flex items-center gap-1.5",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)(Te, { className: "h-3.5 w-3.5" }),
+							/* @__PURE__ */ (0, L.jsx)(Ce, { className: "h-3.5 w-3.5" }),
 							" Группы (",
 							c.length,
 							")"
 						]
-					}), c.length === 0 ? /* @__PURE__ */ (0, I.jsx)("p", {
+					}), c.length === 0 ? /* @__PURE__ */ (0, L.jsx)("p", {
 						className: "text-xs text-muted-foreground",
 						children: "Группы не получены."
-					}) : /* @__PURE__ */ (0, I.jsx)("div", {
+					}) : /* @__PURE__ */ (0, L.jsx)("div", {
 						className: "flex flex-wrap gap-1.5",
-						children: c.map((e) => /* @__PURE__ */ (0, I.jsx)(z, {
+						children: c.map((e) => /* @__PURE__ */ (0, L.jsx)(z, {
 							tone: "purple",
 							children: e
 						}, e))
-					})] }), /* @__PURE__ */ (0, I.jsxs)("div", { children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+					})] }), /* @__PURE__ */ (0, L.jsxs)("div", { children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5 flex items-center gap-1.5",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)(xe, { className: "h-3.5 w-3.5" }),
+							/* @__PURE__ */ (0, L.jsx)(ye, { className: "h-3.5 w-3.5" }),
 							" Зарегистрированные права (",
 							u.length,
 							")"
 						]
-					}), u.length === 0 ? /* @__PURE__ */ (0, I.jsx)("p", {
+					}), u.length === 0 ? /* @__PURE__ */ (0, L.jsx)("p", {
 						className: "text-xs text-muted-foreground",
 						children: "Список прав пуст или не получен."
-					}) : /* @__PURE__ */ (0, I.jsx)("div", {
+					}) : /* @__PURE__ */ (0, L.jsx)("div", {
 						className: "max-h-40 overflow-y-auto rounded-md border border-border p-2 flex flex-wrap gap-1",
-						children: u.map((e) => /* @__PURE__ */ (0, I.jsx)("span", {
+						children: u.map((e) => /* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono text-[11px] rounded bg-black/30 px-1.5 py-0.5",
 							children: e
 						}, e))
 					})] })]
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "grid grid-cols-1 xl:grid-cols-2 gap-4",
-					children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "rounded-md border border-border p-3",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)("div", {
+							/* @__PURE__ */ (0, L.jsx)("div", {
 								className: "text-sm font-medium mb-2",
 								children: "Выдать или отозвать право"
 							}),
-							/* @__PURE__ */ (0, I.jsxs)("div", {
+							/* @__PURE__ */ (0, L.jsxs)("div", {
 								className: "grid grid-cols-2 gap-2 mb-2",
-								children: [/* @__PURE__ */ (0, I.jsxs)(bt, {
-									value: T,
+								children: [/* @__PURE__ */ (0, L.jsxs)(vt, {
+									value: w,
 									onValueChange: (e) => E(e === "revoke" ? "revoke" : "grant"),
 									placeholder: "Операция",
-									children: [/* @__PURE__ */ (0, I.jsx)(xt, {
+									children: [/* @__PURE__ */ (0, L.jsx)(yt, {
 										value: "grant",
 										children: "Выдать (grant)"
-									}), /* @__PURE__ */ (0, I.jsx)(xt, {
+									}), /* @__PURE__ */ (0, L.jsx)(yt, {
 										value: "revoke",
 										children: "Отозвать (revoke)"
 									})]
-								}), /* @__PURE__ */ (0, I.jsxs)(bt, {
+								}), /* @__PURE__ */ (0, L.jsxs)(vt, {
 									value: D,
 									onValueChange: (e) => O(e === "group" ? "group" : "user"),
 									placeholder: "Кому",
-									children: [/* @__PURE__ */ (0, I.jsx)(xt, {
+									children: [/* @__PURE__ */ (0, L.jsx)(yt, {
 										value: "user",
 										children: "Игроку (user)"
-									}), /* @__PURE__ */ (0, I.jsx)(xt, {
+									}), /* @__PURE__ */ (0, L.jsx)(yt, {
 										value: "group",
 										children: "Группе (group)"
 									})]
 								})]
 							}),
-							/* @__PURE__ */ (0, I.jsxs)("div", {
+							/* @__PURE__ */ (0, L.jsxs)("div", {
 								className: "grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2",
-								children: [/* @__PURE__ */ (0, I.jsx)(B, {
+								children: [/* @__PURE__ */ (0, L.jsx)(B, {
 									placeholder: D === "group" ? "Имя группы (например, admin)" : "SteamID игрока (17 цифр)",
-									value: ee,
-									onChange: (e) => te(e.target.value),
+									value: k,
+									onChange: (e) => ee(e.target.value),
 									className: "font-mono",
 									spellCheck: !1,
 									autoComplete: "off"
-								}), /* @__PURE__ */ (0, I.jsx)(B, {
+								}), /* @__PURE__ */ (0, L.jsx)(B, {
 									placeholder: "Право (например, kits.use)",
-									value: k,
+									value: te,
 									onChange: (e) => ne(e.target.value),
 									className: "font-mono",
 									spellCheck: !1,
 									autoComplete: "off"
 								})]
 							}),
-							/* @__PURE__ */ (0, I.jsxs)(L, {
+							/* @__PURE__ */ (0, L.jsxs)(R, {
 								size: "sm",
-								disabled: y != null,
+								disabled: v != null,
 								onClick: () => me(),
 								children: [
-									y === "permission" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(ce, { className: "h-3.5 w-3.5" }),
+									v === "permission" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(oe, { className: "h-3.5 w-3.5" }),
 									" ",
-									T === "grant" ? "Выдать право" : "Отозвать право"
+									w === "grant" ? "Выдать право" : "Отозвать право"
 								]
 							}),
-							/* @__PURE__ */ (0, I.jsxs)("p", {
+							/* @__PURE__ */ (0, L.jsxs)("p", {
 								className: "mt-2 text-[11px] text-muted-foreground font-mono",
 								children: [
 									"oxide.",
-									T,
+									w,
 									" ",
 									D,
 									" <цель> <право>"
 								]
 							})
 						]
-					}), /* @__PURE__ */ (0, I.jsxs)("div", {
+					}), /* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "space-y-4",
-						children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "rounded-md border border-border p-3",
 							children: [
-								/* @__PURE__ */ (0, I.jsx)("div", {
+								/* @__PURE__ */ (0, L.jsx)("div", {
 									className: "text-sm font-medium mb-2",
 									children: "Группы"
 								}),
-								/* @__PURE__ */ (0, I.jsxs)("div", {
+								/* @__PURE__ */ (0, L.jsxs)("div", {
 									className: "flex flex-col sm:flex-row gap-2",
 									children: [
-										/* @__PURE__ */ (0, I.jsx)(B, {
+										/* @__PURE__ */ (0, L.jsx)(B, {
 											placeholder: "Имя группы (например, vip)",
 											value: A,
 											onChange: (e) => re(e.target.value),
@@ -11133,44 +11109,44 @@ function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: 
 											spellCheck: !1,
 											autoComplete: "off"
 										}),
-										/* @__PURE__ */ (0, I.jsxs)(L, {
+										/* @__PURE__ */ (0, L.jsxs)(R, {
 											size: "sm",
 											variant: "outline",
-											disabled: y != null,
+											disabled: v != null,
 											onClick: () => he("add"),
-											children: [y === "group-add" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Создать"]
+											children: [v === "group-add" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Создать"]
 										}),
-										/* @__PURE__ */ (0, I.jsxs)(L, {
+										/* @__PURE__ */ (0, L.jsxs)(R, {
 											size: "sm",
 											variant: "danger",
-											disabled: y != null,
+											disabled: v != null,
 											onClick: () => he("remove"),
-											children: [y === "group-remove" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Удалить"]
+											children: [v === "group-remove" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Удалить"]
 										})
 									]
 								}),
-								/* @__PURE__ */ (0, I.jsx)("p", {
+								/* @__PURE__ */ (0, L.jsx)("p", {
 									className: "mt-2 text-[11px] text-muted-foreground font-mono",
 									children: "oxide.group add|remove <группа>"
 								})
 							]
-						}), /* @__PURE__ */ (0, I.jsxs)("div", {
+						}), /* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "rounded-md border border-border p-3",
 							children: [
-								/* @__PURE__ */ (0, I.jsx)("div", {
+								/* @__PURE__ */ (0, L.jsx)("div", {
 									className: "text-sm font-medium mb-2",
 									children: "Группа игрока"
 								}),
-								/* @__PURE__ */ (0, I.jsxs)("div", {
+								/* @__PURE__ */ (0, L.jsxs)("div", {
 									className: "flex flex-col sm:flex-row gap-2 mb-2",
-									children: [/* @__PURE__ */ (0, I.jsx)(B, {
+									children: [/* @__PURE__ */ (0, L.jsx)(B, {
 										placeholder: "SteamID или имя игрока",
 										value: ie,
 										onChange: (e) => j(e.target.value),
 										className: "font-mono",
 										spellCheck: !1,
 										autoComplete: "off"
-									}), /* @__PURE__ */ (0, I.jsx)(B, {
+									}), /* @__PURE__ */ (0, L.jsx)(B, {
 										placeholder: "Группа",
 										value: M,
 										onChange: (e) => ae(e.target.value),
@@ -11180,23 +11156,23 @@ function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: 
 										autoComplete: "off"
 									})]
 								}),
-								/* @__PURE__ */ (0, I.jsxs)("div", {
+								/* @__PURE__ */ (0, L.jsxs)("div", {
 									className: "flex flex-wrap gap-2",
-									children: [/* @__PURE__ */ (0, I.jsxs)(L, {
+									children: [/* @__PURE__ */ (0, L.jsxs)(R, {
 										size: "sm",
 										variant: "outline",
-										disabled: y != null,
+										disabled: v != null,
 										onClick: () => ge("add"),
-										children: [y === "usergroup-add" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Добавить в группу"]
-									}), /* @__PURE__ */ (0, I.jsxs)(L, {
+										children: [v === "usergroup-add" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Добавить в группу"]
+									}), /* @__PURE__ */ (0, L.jsxs)(R, {
 										size: "sm",
 										variant: "danger",
-										disabled: y != null,
+										disabled: v != null,
 										onClick: () => ge("remove"),
-										children: [y === "usergroup-remove" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Убрать из группы"]
+										children: [v === "usergroup-remove" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Убрать из группы"]
 									})]
 								}),
-								/* @__PURE__ */ (0, I.jsx)("p", {
+								/* @__PURE__ */ (0, L.jsx)("p", {
 									className: "mt-2 text-[11px] text-muted-foreground font-mono",
 									children: "oxide.usergroup add|remove <игрок> <группа>"
 								})
@@ -11204,21 +11180,21 @@ function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: 
 						})]
 					})]
 				}),
-				_ ? /* @__PURE__ */ (0, I.jsx)("p", {
+				g ? /* @__PURE__ */ (0, L.jsx)("p", {
 					className: "mt-3 text-xs text-red-300",
-					children: _
+					children: g
 				}) : null,
-				/* @__PURE__ */ (0, I.jsxs)("p", {
+				/* @__PURE__ */ (0, L.jsxs)("p", {
 					className: "mt-3 text-[11px] text-muted-foreground",
 					children: [
 						"Списки групп и прав читаются командами ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "oxide.show groups"
 						}),
 						" и",
 						" ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "oxide.show perms"
 						}),
@@ -11230,15 +11206,15 @@ function en({ serverId: e, available: t, version: n, refreshKey: r, onDetected: 
 	});
 }
 // frontend/panels/BansPanel.tsx
-var tn = /^\d{17}$/;
-function nn({ serverId: e, refreshKey: t, onChanged: n }) {
-	let [r, i] = (0, h.useState)([]), [a, o] = (0, h.useState)(!0), [s, c] = (0, h.useState)(null), [l, u] = (0, h.useState)(0), [d, f] = (0, h.useState)(null), [p, m] = (0, h.useState)(null), [g, _] = (0, h.useState)(""), [v, y] = (0, h.useState)(""), [b, x] = (0, h.useState)(""), [S, C] = (0, h.useState)(""), [w, T] = (0, h.useState)("");
-	(0, h.useEffect)(() => {
+var $t = /^\d{17}$/;
+function en({ serverId: e, refreshKey: t, onChanged: n }) {
+	let [r, i] = (0, T.useState)([]), [a, o] = (0, T.useState)(!0), [s, c] = (0, T.useState)(null), [l, u] = (0, T.useState)(0), [d, f] = (0, T.useState)(null), [p, m] = (0, T.useState)(null), [h, g] = (0, T.useState)(""), [_, v] = (0, T.useState)(""), [y, b] = (0, T.useState)(""), [x, S] = (0, T.useState)(""), [C, w] = (0, T.useState)("");
+	(0, T.useEffect)(() => {
 		let t = !1;
-		return o(!0), He(e).then((e) => {
+		return o(!0), ze(e).then((e) => {
 			t || (i(e), c(null));
 		}).catch((e) => {
-			t || c(wt(e, "Не удалось получить список банов"));
+			t || c(St(e, "Не удалось получить список банов"));
 		}).finally(() => {
 			t || o(!1);
 		}), () => {
@@ -11248,12 +11224,12 @@ function nn({ serverId: e, refreshKey: t, onChanged: n }) {
 		e,
 		t,
 		l
-	]), (0, h.useEffect)(() => {
+	]), (0, T.useEffect)(() => {
 		i([]), m(null), c(null);
 	}, [e]);
 	let E = async () => {
-		let t = g.trim();
-		if (!tn.test(t)) {
+		let t = h.trim();
+		if (!$t.test(t)) {
 			m({
 				tone: "err",
 				text: "SteamID должен состоять из 17 цифр (например, 76561198011112222)"
@@ -11261,8 +11237,8 @@ function nn({ serverId: e, refreshKey: t, onChanged: n }) {
 			return;
 		}
 		let r;
-		if (S.trim() !== "") {
-			let e = Number(S.trim());
+		if (x.trim() !== "") {
+			let e = Number(x.trim());
 			if (!Number.isInteger(e) || e < 1 || e > 3650) {
 				m({
 					tone: "err",
@@ -11276,251 +11252,251 @@ function nn({ serverId: e, refreshKey: t, onChanged: n }) {
 		try {
 			let i = {
 				steamId: t,
-				name: v.trim() || void 0,
-				reason: b.trim() || void 0,
+				name: _.trim() || void 0,
+				reason: y.trim() || void 0,
 				days: r
-			}, a = r ? await qe(e, {
+			}, a = r ? await We(e, {
 				...i,
 				days: r
-			}) : await Ke(e, i), o = a.output.split(/\r?\n/).map((e) => e.trim()).filter(Boolean)[0];
+			}) : await Ue(e, i), o = a.output.split(/\r?\n/).map((e) => e.trim()).filter(Boolean)[0];
 			m({
 				tone: "ok",
 				text: `Бан выдан: ${a.sent}${o ? ` → ${o.slice(0, 200)}` : ""}`
-			}), _(""), x(""), C(""), u((e) => e + 1), n();
+			}), g(""), b(""), S(""), u((e) => e + 1), n();
 		} catch (e) {
 			m({
 				tone: "err",
-				text: wt(e, "Не удалось выдать бан")
+				text: St(e, "Не удалось выдать бан")
 			});
 		} finally {
 			f(null);
 		}
 	}, D = async (t) => {
 		let r = t.trim();
-		if (!tn.test(r)) m({
+		if (!$t.test(r)) m({
 			tone: "err",
 			text: "SteamID должен состоять из 17 цифр"
 		});
 		else {
 			f(`unban-${r}`), m(null);
 			try {
-				await Je(e, r), m({
+				await Ge(e, r), m({
 					tone: "ok",
 					text: `Игрок ${r} разбанен (unban + server.writecfg)`
-				}), T(""), u((e) => e + 1), n();
+				}), w(""), u((e) => e + 1), n();
 			} catch (e) {
 				m({
 					tone: "err",
-					text: wt(e, "Не удалось разбанить игрока")
+					text: St(e, "Не удалось разбанить игрока")
 				});
 			} finally {
 				f(null);
 			}
 		}
 	};
-	return /* @__PURE__ */ (0, I.jsxs)("div", {
+	return /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
-		children: [/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-			/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+		children: [/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+			/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 				className: "flex items-center gap-2",
-				children: [/* @__PURE__ */ (0, I.jsx)(ye, { className: "h-4 w-4" }), " Забанить игрока"]
+				children: [/* @__PURE__ */ (0, L.jsx)(_e, { className: "h-4 w-4" }), " Забанить игрока"]
 			}) }),
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_150px_auto] gap-2 mb-3",
 				children: [
-					/* @__PURE__ */ (0, I.jsx)(B, {
+					/* @__PURE__ */ (0, L.jsx)(B, {
 						placeholder: "SteamID (17 цифр)",
-						value: g,
-						onChange: (e) => _(e.target.value),
+						value: h,
+						onChange: (e) => g(e.target.value),
 						className: "font-mono",
 						inputMode: "numeric",
 						maxLength: 17,
 						spellCheck: !1,
 						autoComplete: "off"
 					}),
-					/* @__PURE__ */ (0, I.jsx)(B, {
+					/* @__PURE__ */ (0, L.jsx)(B, {
 						placeholder: "Имя игрока (необязательно)",
-						value: v,
-						onChange: (e) => y(e.target.value),
+						value: _,
+						onChange: (e) => v(e.target.value),
 						maxLength: 64
 					}),
-					/* @__PURE__ */ (0, I.jsx)(B, {
+					/* @__PURE__ */ (0, L.jsx)(B, {
 						placeholder: "Причина (необязательно)",
-						value: b,
-						onChange: (e) => x(e.target.value),
+						value: y,
+						onChange: (e) => b(e.target.value),
 						maxLength: 128
 					}),
-					/* @__PURE__ */ (0, I.jsx)(B, {
+					/* @__PURE__ */ (0, L.jsx)(B, {
 						placeholder: "Дней (пусто = навсегда)",
-						value: S,
-						onChange: (e) => C(e.target.value),
+						value: x,
+						onChange: (e) => S(e.target.value),
 						inputMode: "numeric"
 					}),
-					/* @__PURE__ */ (0, I.jsxs)(L, {
+					/* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "sm",
 						variant: "danger",
-						disabled: d != null || !g.trim(),
+						disabled: d != null || !h.trim(),
 						onClick: () => void E(),
-						children: [d === "ban" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(A, { className: "h-3.5 w-3.5" }), " Забанить"]
+						children: [d === "ban" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(te, { className: "h-3.5 w-3.5" }), " Забанить"]
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, I.jsxs)("p", {
+			/* @__PURE__ */ (0, L.jsxs)("p", {
 				className: "text-[11px] text-muted-foreground",
 				children: [
 					"Выполняется ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "banid <SteamID> \"имя\" \"причина\""
 					}),
 					" (для срочного бана добавляется срок в днях), затем кик игрока и",
 					" ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "server.writecfg"
 					}),
 					", чтобы бан сохранился после перезапуска."
 				]
 			})
-		] }), /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+		] }), /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-				children: [/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2 mb-0",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)(A, { className: "h-4 w-4" }),
+						/* @__PURE__ */ (0, L.jsx)(te, { className: "h-4 w-4" }),
 						" Активные баны (",
 						r.length,
 						")",
-						a ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3.5 w-3.5 text-muted-foreground" }) : null
+						a ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3.5 w-3.5 text-muted-foreground" }) : null
 					]
-				}) }), /* @__PURE__ */ (0, I.jsxs)("div", {
+				}) }), /* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-wrap gap-2",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)(B, {
+						/* @__PURE__ */ (0, L.jsx)(B, {
 							placeholder: "Разбанить по SteamID…",
-							value: w,
-							onChange: (e) => T(e.target.value),
+							value: C,
+							onChange: (e) => w(e.target.value),
 							onKeyDown: (e) => {
-								e.key === "Enter" && D(w);
+								e.key === "Enter" && D(C);
 							},
 							className: "w-56 font-mono",
 							maxLength: 17,
 							spellCheck: !1,
 							autoComplete: "off"
 						}),
-						/* @__PURE__ */ (0, I.jsxs)(L, {
+						/* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
 							variant: "outline",
-							disabled: d != null || !w.trim(),
-							onClick: () => void D(w),
-							children: [d && d.startsWith("unban-") ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Разбанить"]
+							disabled: d != null || !C.trim(),
+							onClick: () => void D(C),
+							children: [d && d.startsWith("unban-") ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Разбанить"]
 						}),
-						/* @__PURE__ */ (0, I.jsxs)(L, {
+						/* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
 							variant: "outline",
 							disabled: a,
 							onClick: () => u((e) => e + 1),
-							children: [/* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Обновить"]
+							children: [/* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Обновить"]
 						})
 					]
 				})]
 			}),
-			s ? /* @__PURE__ */ (0, I.jsxs)("div", {
+			s ? /* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "mb-3 rounded-md border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300",
 				children: ["Не удалось получить список банов: ", s]
 			}) : null,
-			a && r.length === 0 ? /* @__PURE__ */ (0, I.jsx)("p", {
+			a && r.length === 0 ? /* @__PURE__ */ (0, L.jsx)("p", {
 				className: "text-sm text-muted-foreground",
 				children: "Загрузка списка банов…"
-			}) : r.length === 0 ? /* @__PURE__ */ (0, I.jsx)("p", {
+			}) : r.length === 0 ? /* @__PURE__ */ (0, L.jsx)("p", {
 				className: "text-sm text-muted-foreground",
 				children: s ? "Список банов недоступен." : "Забаненных игроков нет — команда banlistex вернула пустой список."
-			}) : /* @__PURE__ */ (0, I.jsx)("div", {
+			}) : /* @__PURE__ */ (0, L.jsx)("div", {
 				className: "max-h-[420px] overflow-y-auto rounded-md border border-border",
-				children: /* @__PURE__ */ (0, I.jsxs)("table", {
+				children: /* @__PURE__ */ (0, L.jsxs)("table", {
 					className: "w-full text-sm",
-					children: [/* @__PURE__ */ (0, I.jsx)("thead", { children: /* @__PURE__ */ (0, I.jsxs)("tr", {
+					children: [/* @__PURE__ */ (0, L.jsx)("thead", { children: /* @__PURE__ */ (0, L.jsxs)("tr", {
 						className: "text-left text-xs uppercase tracking-wide text-muted-foreground",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2",
 								children: "Игрок"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2 hidden md:table-cell",
 								children: "Причина"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2",
 								children: "Срок"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2 text-right",
 								children: "Действия"
 							})
 						]
-					}) }), /* @__PURE__ */ (0, I.jsx)("tbody", { children: r.map((e) => /* @__PURE__ */ (0, I.jsxs)("tr", {
+					}) }), /* @__PURE__ */ (0, L.jsx)("tbody", { children: r.map((e) => /* @__PURE__ */ (0, L.jsxs)("tr", {
 						className: "border-t border-border",
 						children: [
-							/* @__PURE__ */ (0, I.jsxs)("td", {
+							/* @__PURE__ */ (0, L.jsxs)("td", {
 								className: "px-3 py-2",
-								children: [/* @__PURE__ */ (0, I.jsx)("div", {
+								children: [/* @__PURE__ */ (0, L.jsx)("div", {
 									className: "font-medium",
 									children: e.name || "—"
-								}), /* @__PURE__ */ (0, I.jsx)("div", {
+								}), /* @__PURE__ */ (0, L.jsx)("div", {
 									className: "font-mono text-[11px] text-muted-foreground",
 									children: e.steamId
 								})]
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 hidden md:table-cell text-xs text-muted-foreground",
 								children: e.reason || "—"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 text-xs",
-								children: e.permanent ? /* @__PURE__ */ (0, I.jsx)(z, {
+								children: e.permanent ? /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "red",
 									children: "бессрочно"
-								}) : /* @__PURE__ */ (0, I.jsxs)("span", {
+								}) : /* @__PURE__ */ (0, L.jsxs)("span", {
 									className: "text-muted-foreground",
-									children: ["до ", Et(e.expiresAt)]
+									children: ["до ", wt(e.expiresAt)]
 								})
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 text-right",
-								children: /* @__PURE__ */ (0, I.jsxs)(L, {
+								children: /* @__PURE__ */ (0, L.jsxs)(R, {
 									size: "xs",
 									variant: "outline",
 									disabled: d != null,
 									onClick: () => void D(e.steamId),
-									children: [d === `unban-${e.steamId}` ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : null, " Разбанить"]
+									children: [d === `unban-${e.steamId}` ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : null, " Разбанить"]
 								})
 							})
 						]
 					}, `${e.steamId}-${e.expiresAt ?? "perm"}`)) })]
 				})
 			}),
-			p ? /* @__PURE__ */ (0, I.jsx)("p", {
+			p ? /* @__PURE__ */ (0, L.jsx)("p", {
 				className: `mt-3 text-xs ${p.tone === "ok" ? "text-emerald-300" : "text-red-300"}`,
 				children: p.text
 			}) : null,
-			/* @__PURE__ */ (0, I.jsxs)("p", {
+			/* @__PURE__ */ (0, L.jsxs)("p", {
 				className: "mt-2 text-[11px] text-muted-foreground",
 				children: [
 					"Список читается командой ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "banlistex"
 					}),
 					". Разбан работает для любого бана на сервере, в том числе выданного вне панели: ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "unban <SteamID>"
 					}),
 					" +",
 					" ",
-					/* @__PURE__ */ (0, I.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "font-mono",
 						children: "server.writecfg"
 					}),
@@ -11531,17 +11507,17 @@ function nn({ serverId: e, refreshKey: t, onChanged: n }) {
 	});
 }
 // frontend/panels/AuditPanel.tsx
-var rn = [
+var tn = [
 	20,
 	50,
 	100
-], an = {
+], nn = {
 	actions: [],
 	total: 0,
 	page: 1,
 	pageSize: 20,
 	users: []
-}, on = {
+}, rn = {
 	user: "",
 	action: "",
 	search: "",
@@ -11549,12 +11525,12 @@ var rn = [
 	to: "",
 	pageSize: 20
 };
-function sn({ serverId: e, refreshKey: t }) {
-	let [n, r] = (0, h.useState)(on), [i, a] = (0, h.useState)(on), [o, s] = (0, h.useState)(1), [c, l] = (0, h.useState)(an), [u, d] = (0, h.useState)(!0), [f, p] = (0, h.useState)(null), [m, g] = (0, h.useState)(0);
-	(0, h.useEffect)(() => {
-		r(on), a(on), s(1), l(an);
+function an({ serverId: e, refreshKey: t }) {
+	let [n, r] = (0, T.useState)(rn), [i, a] = (0, T.useState)(rn), [o, s] = (0, T.useState)(1), [c, l] = (0, T.useState)(nn), [u, d] = (0, T.useState)(!0), [f, p] = (0, T.useState)(null), [m, h] = (0, T.useState)(0);
+	(0, T.useEffect)(() => {
+		r(rn), a(rn), s(1), l(nn);
 	}, [e]);
-	let _ = (0, h.useMemo)(() => ({
+	let g = (0, T.useMemo)(() => ({
 		user: i.user || void 0,
 		action: i.action || void 0,
 		search: i.search.trim() || void 0,
@@ -11562,27 +11538,27 @@ function sn({ serverId: e, refreshKey: t }) {
 		to: i.to || void 0,
 		page: o,
 		pageSize: i.pageSize
-	}), [i, o]), v = (0, h.useCallback)(async () => {
+	}), [i, o]), _ = (0, T.useCallback)(async () => {
 		d(!0), p(null);
 		try {
-			let t = await dt(e, _);
+			let t = await ct(e, g);
 			l(t);
 			let n = Math.max(1, Math.ceil(t.total / t.pageSize));
 			t.page > n && s(n);
 		} catch (e) {
-			p(wt(e, "Не удалось загрузить журнал действий"));
+			p(St(e, "Не удалось загрузить журнал действий"));
 		} finally {
 			d(!1);
 		}
-	}, [e, _]);
-	(0, h.useEffect)(() => {
-		v();
+	}, [e, g]);
+	(0, T.useEffect)(() => {
+		_();
 	}, [
-		v,
+		_,
 		t,
 		m
 	]);
-	let y = Math.max(1, Math.ceil(c.total / Math.max(1, c.pageSize))), b = !!(i.user || i.action || i.search || i.from || i.to), x = () => {
+	let v = Math.max(1, Math.ceil(c.total / Math.max(1, c.pageSize))), y = !!(i.user || i.action || i.search || i.from || i.to), b = () => {
 		let e = (e) => e === "__all__" ? "" : e;
 		s(1), a({
 			...n,
@@ -11590,79 +11566,79 @@ function sn({ serverId: e, refreshKey: t }) {
 			action: e(n.action),
 			search: n.search.trim()
 		});
-	}, S = () => {
-		r(on), a(on), s(1);
-	}, C = ft(e, {
+	}, x = () => {
+		r(rn), a(rn), s(1);
+	}, S = lt(e, {
 		user: i.user || void 0,
 		action: i.action || void 0,
 		search: i.search.trim() || void 0,
 		from: i.from || void 0,
 		to: i.to || void 0
 	});
-	return /* @__PURE__ */ (0, I.jsxs)("div", {
+	return /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
-		children: [/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+		children: [/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-				children: [/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2 mb-0",
-					children: [/* @__PURE__ */ (0, I.jsx)(se, { className: "h-4 w-4" }), " Фильтры журнала"]
-				}) }), /* @__PURE__ */ (0, I.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, L.jsx)(ae, { className: "h-4 w-4" }), " Фильтры журнала"]
+				}) }), /* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-wrap gap-2",
-					children: [/* @__PURE__ */ (0, I.jsxs)(L, {
+					children: [/* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "sm",
 						variant: "outline",
 						disabled: u,
-						onClick: () => g((e) => e + 1),
-						children: [/* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Обновить"]
-					}), /* @__PURE__ */ (0, I.jsxs)("a", {
-						href: C,
+						onClick: () => h((e) => e + 1),
+						children: [/* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Обновить"]
+					}), /* @__PURE__ */ (0, L.jsxs)("a", {
+						href: S,
 						download: !0,
 						className: "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-transparent h-7 px-2.5 text-xs font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground",
 						title: "Скачать отфильтрованный журнал в CSV (Excel)",
-						children: [/* @__PURE__ */ (0, I.jsx)(oe, { className: "h-3.5 w-3.5" }), " Экспорт CSV"]
+						children: [/* @__PURE__ */ (0, L.jsx)(M, { className: "h-3.5 w-3.5" }), " Экспорт CSV"]
 					})]
 				})]
 			}),
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_150px_150px_120px] gap-2 mb-3",
 				children: [
-					/* @__PURE__ */ (0, I.jsxs)(bt, {
+					/* @__PURE__ */ (0, L.jsxs)(vt, {
 						value: n.user,
 						onValueChange: (e) => r((t) => ({
 							...t,
 							user: e
 						})),
 						placeholder: "Все администраторы",
-						children: [/* @__PURE__ */ (0, I.jsx)(xt, {
+						children: [/* @__PURE__ */ (0, L.jsx)(yt, {
 							value: "__all__",
 							children: "Все администраторы"
-						}), c.users.map((e) => /* @__PURE__ */ (0, I.jsx)(xt, {
+						}), c.users.map((e) => /* @__PURE__ */ (0, L.jsx)(yt, {
 							value: e.id,
 							children: e.name || e.id
 						}, e.id))]
 					}),
-					/* @__PURE__ */ (0, I.jsxs)(bt, {
+					/* @__PURE__ */ (0, L.jsxs)(vt, {
 						value: n.action,
 						onValueChange: (e) => r((t) => ({
 							...t,
 							action: e
 						})),
 						placeholder: "Все действия",
-						children: [/* @__PURE__ */ (0, I.jsx)(xt, {
+						children: [/* @__PURE__ */ (0, L.jsx)(yt, {
 							value: "__all__",
 							children: "Все действия"
-						}), Nt.map((e) => /* @__PURE__ */ (0, I.jsxs)(xt, {
+						}), jt.map((e) => /* @__PURE__ */ (0, L.jsxs)(yt, {
 							value: e,
 							children: [
-								Pt(e),
+								Mt(e),
 								" (",
 								e,
 								")"
 							]
 						}, e))]
 					}),
-					/* @__PURE__ */ (0, I.jsx)(B, {
+					/* @__PURE__ */ (0, L.jsx)(B, {
 						placeholder: "Поиск по команде, цели, деталям…",
 						value: n.search,
 						onChange: (e) => r((t) => ({
@@ -11670,10 +11646,10 @@ function sn({ serverId: e, refreshKey: t }) {
 							search: e.target.value
 						})),
 						onKeyDown: (e) => {
-							e.key === "Enter" && x();
+							e.key === "Enter" && b();
 						}
 					}),
-					/* @__PURE__ */ (0, I.jsx)(B, {
+					/* @__PURE__ */ (0, L.jsx)(B, {
 						type: "date",
 						value: n.from,
 						onChange: (e) => r((t) => ({
@@ -11683,7 +11659,7 @@ function sn({ serverId: e, refreshKey: t }) {
 						"aria-label": "Дата с",
 						title: "Дата с (включительно)"
 					}),
-					/* @__PURE__ */ (0, I.jsx)(B, {
+					/* @__PURE__ */ (0, L.jsx)(B, {
 						type: "date",
 						value: n.to,
 						onChange: (e) => r((t) => ({
@@ -11693,166 +11669,166 @@ function sn({ serverId: e, refreshKey: t }) {
 						"aria-label": "Дата по",
 						title: "Дата по (включительно)"
 					}),
-					/* @__PURE__ */ (0, I.jsx)(bt, {
+					/* @__PURE__ */ (0, L.jsx)(vt, {
 						value: String(n.pageSize),
 						onValueChange: (e) => r((t) => ({
 							...t,
 							pageSize: Number(e) || 20
 						})),
 						placeholder: "На странице",
-						children: rn.map((e) => /* @__PURE__ */ (0, I.jsxs)(xt, {
+						children: tn.map((e) => /* @__PURE__ */ (0, L.jsxs)(yt, {
 							value: String(e),
 							children: ["По ", e]
 						}, e))
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-2",
 				children: [
-					/* @__PURE__ */ (0, I.jsx)(L, {
+					/* @__PURE__ */ (0, L.jsx)(R, {
 						size: "sm",
 						disabled: u,
-						onClick: x,
+						onClick: b,
 						children: "Применить фильтры"
 					}),
-					/* @__PURE__ */ (0, I.jsxs)(L, {
+					/* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "sm",
 						variant: "ghost",
 						disabled: u,
-						onClick: S,
-						children: [/* @__PURE__ */ (0, I.jsx)(De, { className: "h-3.5 w-3.5" }), " Сбросить"]
+						onClick: x,
+						children: [/* @__PURE__ */ (0, L.jsx)(Te, { className: "h-3.5 w-3.5" }), " Сбросить"]
 					}),
-					/* @__PURE__ */ (0, I.jsxs)("span", {
+					/* @__PURE__ */ (0, L.jsxs)("span", {
 						className: "text-xs text-muted-foreground",
 						children: [
 							"Найдено записей: ",
-							/* @__PURE__ */ (0, I.jsx)("span", {
+							/* @__PURE__ */ (0, L.jsx)("span", {
 								className: "font-mono",
 								children: c.total
 							}),
-							b ? " (с учётом фильтров)" : ""
+							y ? " (с учётом фильтров)" : ""
 						]
 					})
 				]
 			})
-		] }), /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+		] }), /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-				children: [/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2 mb-0",
 					children: [
-						/* @__PURE__ */ (0, I.jsx)(he, { className: "h-4 w-4" }),
+						/* @__PURE__ */ (0, L.jsx)(pe, { className: "h-4 w-4" }),
 						" Журнал действий",
-						u ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3.5 w-3.5 text-muted-foreground" }) : null
+						u ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3.5 w-3.5 text-muted-foreground" }) : null
 					]
-				}) }), /* @__PURE__ */ (0, I.jsxs)("div", {
+				}) }), /* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex items-center gap-2 text-xs",
 					children: [
-						/* @__PURE__ */ (0, I.jsxs)(L, {
+						/* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "xs",
 							variant: "outline",
 							disabled: u || o <= 1,
 							onClick: () => s((e) => Math.max(1, e - 1)),
-							children: [/* @__PURE__ */ (0, I.jsx)(re, { className: "h-3 w-3" }), " Назад"]
+							children: [/* @__PURE__ */ (0, L.jsx)(ne, { className: "h-3 w-3" }), " Назад"]
 						}),
-						/* @__PURE__ */ (0, I.jsxs)("span", {
+						/* @__PURE__ */ (0, L.jsxs)("span", {
 							className: "text-muted-foreground",
 							children: [
 								"Стр. ",
-								/* @__PURE__ */ (0, I.jsx)("span", {
+								/* @__PURE__ */ (0, L.jsx)("span", {
 									className: "font-mono",
-									children: Math.min(o, y)
+									children: Math.min(o, v)
 								}),
 								" из",
 								" ",
-								/* @__PURE__ */ (0, I.jsx)("span", {
+								/* @__PURE__ */ (0, L.jsx)("span", {
 									className: "font-mono",
-									children: y
+									children: v
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, I.jsxs)(L, {
+						/* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "xs",
 							variant: "outline",
-							disabled: u || o >= y,
-							onClick: () => s((e) => Math.min(y, e + 1)),
-							children: ["Вперёд ", /* @__PURE__ */ (0, I.jsx)(ie, { className: "h-3 w-3" })]
+							disabled: u || o >= v,
+							onClick: () => s((e) => Math.min(v, e + 1)),
+							children: ["Вперёд ", /* @__PURE__ */ (0, L.jsx)(A, { className: "h-3 w-3" })]
 						})
 					]
 				})]
 			}),
-			f ? /* @__PURE__ */ (0, I.jsx)("div", {
+			f ? /* @__PURE__ */ (0, L.jsx)("div", {
 				className: "mb-3 rounded-md border border-red-700/40 bg-red-950/30 px-3 py-2 text-xs text-red-300",
 				children: f
 			}) : null,
-			!u && c.actions.length === 0 && !f ? /* @__PURE__ */ (0, I.jsx)("p", {
+			!u && c.actions.length === 0 && !f ? /* @__PURE__ */ (0, L.jsx)("p", {
 				className: "text-sm text-muted-foreground",
-				children: b ? "По выбранным фильтрам записей нет. Попробуйте сбросить фильтры или изменить период." : "Журнал пока пуст: действия администраторов (команды, кики, баны, настройки) появятся здесь."
+				children: y ? "По выбранным фильтрам записей нет. Попробуйте сбросить фильтры или изменить период." : "Журнал пока пуст: действия администраторов (команды, кики, баны, настройки) появятся здесь."
 			}) : null,
-			c.actions.length > 0 ? /* @__PURE__ */ (0, I.jsx)("div", {
+			c.actions.length > 0 ? /* @__PURE__ */ (0, L.jsx)("div", {
 				className: "overflow-x-auto rounded-md border border-border",
-				children: /* @__PURE__ */ (0, I.jsxs)("table", {
+				children: /* @__PURE__ */ (0, L.jsxs)("table", {
 					className: "w-full text-sm",
-					children: [/* @__PURE__ */ (0, I.jsx)("thead", { children: /* @__PURE__ */ (0, I.jsxs)("tr", {
+					children: [/* @__PURE__ */ (0, L.jsx)("thead", { children: /* @__PURE__ */ (0, L.jsxs)("tr", {
 						className: "text-left text-xs uppercase tracking-wide text-muted-foreground",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2 whitespace-nowrap",
 								children: "Время"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2",
 								children: "Администратор"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2",
 								children: "Действие"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2",
 								children: "Команда"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2 hidden lg:table-cell",
 								children: "Цель"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("th", {
+							/* @__PURE__ */ (0, L.jsx)("th", {
 								className: "px-3 py-2 hidden xl:table-cell",
 								children: "Детали"
 							})
 						]
-					}) }), /* @__PURE__ */ (0, I.jsx)("tbody", { children: c.actions.map((e, t) => /* @__PURE__ */ (0, I.jsxs)("tr", {
+					}) }), /* @__PURE__ */ (0, L.jsx)("tbody", { children: c.actions.map((e, t) => /* @__PURE__ */ (0, L.jsxs)("tr", {
 						className: "border-t border-border align-top",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 whitespace-nowrap font-mono text-[11px] text-muted-foreground",
-								children: Et(e.createdAt)
+								children: wt(e.createdAt)
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 text-xs",
-								children: e.createdByName || e.createdBy || /* @__PURE__ */ (0, I.jsx)("span", {
+								children: e.createdByName || e.createdBy || /* @__PURE__ */ (0, L.jsx)("span", {
 									className: "text-muted-foreground",
 									children: "система"
 								})
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2",
-								children: /* @__PURE__ */ (0, I.jsx)(z, {
-									tone: cn(e.action),
+								children: /* @__PURE__ */ (0, L.jsx)(z, {
+									tone: on(e.action),
 									title: e.action,
-									children: Pt(e.action)
+									children: Mt(e.action)
 								})
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 font-mono text-[12px] break-all max-w-[420px]",
 								children: e.command || "—"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 hidden lg:table-cell font-mono text-[11px] break-all max-w-[220px]",
 								children: e.target || "—"
 							}),
-							/* @__PURE__ */ (0, I.jsx)("td", {
+							/* @__PURE__ */ (0, L.jsx)("td", {
 								className: "px-3 py-2 hidden xl:table-cell text-xs text-muted-foreground break-words max-w-[320px]",
 								children: e.detail || "—"
 							})
@@ -11860,14 +11836,14 @@ function sn({ serverId: e, refreshKey: t }) {
 					}, e.id ?? e._id ?? `${e.createdAt ?? ""}-${t}`)) })]
 				})
 			}) : null,
-			/* @__PURE__ */ (0, I.jsx)("p", {
+			/* @__PURE__ */ (0, L.jsx)("p", {
 				className: "mt-2 text-[11px] text-muted-foreground",
 				children: "Журнал хранит последние действия администраторов (до 1000 записей на сервер). Экспорт CSV учитывает выбранные фильтры и открывается в Excel; время указано в локальном формате."
 			})
 		] })]
 	});
 }
-function cn(e) {
+function on(e) {
 	return [
 		"kick",
 		"ban",
@@ -11893,283 +11869,283 @@ function cn(e) {
 	].includes(e) ? "blue" : "zinc";
 }
 // frontend/panels/SettingsPanel.tsx
-function ln({ serverId: e, settings: t, transport: n, connection: r, onUpdated: i, onTransport: a, onConnection: o, onChanged: s }) {
-	let [c, l] = (0, h.useState)(t.enabled), [u, d] = (0, h.useState)(t.rconHost), [f, p] = (0, h.useState)(t.rconPort ? String(t.rconPort) : ""), [m, g] = (0, h.useState)(""), [_, v] = (0, h.useState)(null), [y, b] = (0, h.useState)(null), [x, S] = (0, h.useState)(null), [C, w] = (0, h.useState)(!1);
-	(0, h.useEffect)(() => {
-		l(t.enabled), d(t.rconHost), p(t.rconPort ? String(t.rconPort) : ""), g("");
+function sn({ serverId: e, settings: t, transport: n, connection: r, onUpdated: i, onTransport: a, onConnection: o, onChanged: s }) {
+	let [c, l] = (0, T.useState)(t.enabled), [u, d] = (0, T.useState)(t.rconHost), [f, p] = (0, T.useState)(t.rconPort ? String(t.rconPort) : ""), [m, h] = (0, T.useState)(""), [g, _] = (0, T.useState)(null), [v, y] = (0, T.useState)(null), [b, x] = (0, T.useState)(null), [S, C] = (0, T.useState)(!1);
+	(0, T.useEffect)(() => {
+		l(t.enabled), d(t.rconHost), p(t.rconPort ? String(t.rconPort) : ""), h("");
 	}, [
 		t.serverId,
 		t.enabled,
 		t.rconHost,
 		t.rconPort,
 		t.rconConfigured
-	]), (0, h.useEffect)(() => {
-		S(null), b(null), g("");
+	]), (0, T.useEffect)(() => {
+		x(null), y(null), h("");
 	}, [e]);
-	let T = async () => {
-		w(!0);
+	let w = async () => {
+		C(!0);
 		try {
-			a(await Pe(e));
+			a(await je(e));
 		} catch (e) {
-			b({
+			y({
 				tone: "err",
-				text: wt(e, "Не удалось определить параметры RCON")
+				text: St(e, "Не удалось определить параметры RCON")
 			});
 		} finally {
-			w(!1);
+			C(!1);
 		}
 	}, E = async (t, n) => {
 		let r = f.trim(), a = 0;
 		if (r !== "") {
 			let e = Number(r);
-			if (!Number.isInteger(e) || e < 1 || e > 65535) return b({
+			if (!Number.isInteger(e) || e < 1 || e > 65535) return y({
 				tone: "err",
 				text: "Порт RCON должен быть целым числом от 1 до 65535 (пусто — автоопределение)"
 			}), !1;
 			a = e;
 		}
 		let o = u.trim();
-		if (o.length > 253 || /[\s/?#@]/.test(o)) return b({
+		if (o.length > 253 || /[\s/?#@]/.test(o)) return y({
 			tone: "err",
 			text: "Некорректный адрес RCON: укажите IP или домен без протокола, пути и пробелов (пусто — основной IP сервера)"
 		}), !1;
-		v(t), b(null);
+		_(t), y(null);
 		try {
 			let t = {
 				enabled: c,
 				rconHost: o,
 				rconPort: a
 			};
-			return n && m && (t.rconPassword = m), i(await Ne(e, t)), g(""), s(), !0;
+			return n && m && (t.rconPassword = m), i(await Ae(e, t)), h(""), s(), !0;
 		} catch (e) {
-			return b({
+			return y({
 				tone: "err",
-				text: wt(e, "Не удалось сохранить настройки")
+				text: St(e, "Не удалось сохранить настройки")
 			}), !1;
 		} finally {
-			v(null);
+			_(null);
 		}
 	}, D = async () => {
-		await E("save", !0) && (b({
+		await E("save", !0) && (y({
 			tone: "ok",
 			text: "Настройки сохранены"
-		}), await T(), c && !r.connected && await te());
+		}), await w(), c && !r.connected && await te());
 	}, O = async () => {
 		if (typeof window > "u" || window.confirm("Удалить сохранённый вручную пароль RCON для этого сервера?")) {
-			v("clear-pass"), b(null);
+			_("clear-pass"), y(null);
 			try {
-				i(await Ne(e, { rconPassword: "" })), s(), b({
+				i(await Ae(e, { rconPassword: "" })), s(), y({
 					tone: "ok",
 					text: "Сохранённый пароль RCON удалён — используется автоопределение"
 				});
 			} catch (e) {
-				b({
+				y({
 					tone: "err",
-					text: wt(e, "Не удалось удалить пароль")
+					text: St(e, "Не удалось удалить пароль")
 				});
 			} finally {
-				v(null);
+				_(null);
 			}
 		}
-	}, ee = async () => {
-		if (S(null), await E("test", !0)) {
-			v("test"), b(null);
+	}, k = async () => {
+		if (x(null), await E("test", !0)) {
+			_("test"), y(null);
 			try {
-				let t = await Fe(e);
-				S(t), b({
+				let t = await Me(e);
+				x(t), y({
 					tone: "ok",
 					text: `RCON доступен: ${t.host}:${t.port} · ${t.sourceLabel || t.source} · ответ ${t.latencyMs} мс`
-				}), await T(), s();
+				}), await w(), s();
 			} catch (e) {
-				b({
+				y({
 					tone: "err",
-					text: wt(e, "Не удалось подключиться к RCON")
+					text: St(e, "Не удалось подключиться к RCON")
 				});
 			} finally {
-				v(null);
+				_(null);
 			}
 		}
 	}, te = async () => {
-		v("connect"), b(null);
+		_("connect"), y(null);
 		try {
-			let t = await Ie(e);
-			o(t.connection), t.transport && a(t.transport), t.available ? b({
+			let t = await Ne(e);
+			o(t.connection), t.transport && a(t.transport), t.available ? y({
 				tone: "ok",
 				text: "Подключение к RCON установлено — консоль и чат обновляются в реальном времени"
-			}) : b({
+			}) : y({
 				tone: "err",
 				text: t.reason || "RCON недоступен"
 			});
 		} catch (e) {
-			b({
+			y({
 				tone: "err",
-				text: wt(e, "Не удалось подключиться к RCON")
+				text: St(e, "Не удалось подключиться к RCON")
 			});
 		} finally {
-			v(null);
+			_(null);
 		}
-	}, k = async () => {
-		v("disconnect"), b(null);
+	}, ne = async () => {
+		_("disconnect"), y(null);
 		try {
-			o(await Le(e)), b({
+			o(await Pe(e)), y({
 				tone: "ok",
 				text: "Соединение RCON закрыто"
 			});
 		} catch (e) {
-			b({
+			y({
 				tone: "err",
-				text: wt(e, "Не удалось отключиться")
+				text: St(e, "Не удалось отключиться")
 			});
 		} finally {
-			v(null);
+			_(null);
 		}
 	}, A = n;
-	return /* @__PURE__ */ (0, I.jsxs)("div", {
+	return /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
-		children: [t.enabled ? null : /* @__PURE__ */ (0, I.jsx)("div", {
+		children: [t.enabled ? null : /* @__PURE__ */ (0, L.jsx)("div", {
 			className: "rounded-md border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300",
 			children: "Rust Admin выключен для этого сервера: консоль, игроки, чат, баны и Oxide недоступны до включения. Включите его ниже и сохраните настройки."
-		}), /* @__PURE__ */ (0, I.jsxs)("div", {
+		}), /* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "grid grid-cols-1 xl:grid-cols-2 gap-4",
-			children: [/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-				/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+			children: [/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+				/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2",
-					children: [/* @__PURE__ */ (0, I.jsx)(ve, { className: "h-4 w-4" }), " Включение и доступ"]
+					children: [/* @__PURE__ */ (0, L.jsx)(ge, { className: "h-4 w-4" }), " Включение и доступ"]
 				}) }),
-				/* @__PURE__ */ (0, I.jsxs)("label", {
+				/* @__PURE__ */ (0, L.jsxs)("label", {
 					className: "flex items-start gap-2.5 cursor-pointer select-none mb-3",
-					children: [/* @__PURE__ */ (0, I.jsx)("input", {
+					children: [/* @__PURE__ */ (0, L.jsx)("input", {
 						type: "checkbox",
 						className: "mt-0.5 accent-current",
 						checked: c,
 						onChange: (e) => l(e.target.checked)
-					}), /* @__PURE__ */ (0, I.jsxs)("span", { children: [/* @__PURE__ */ (0, I.jsx)("span", {
+					}), /* @__PURE__ */ (0, L.jsxs)("span", { children: [/* @__PURE__ */ (0, L.jsx)("span", {
 						className: "block text-sm font-medium",
 						children: "Rust Admin включён для этого сервера"
-					}), /* @__PURE__ */ (0, I.jsx)("span", {
+					}), /* @__PURE__ */ (0, L.jsx)("span", {
 						className: "block text-xs text-muted-foreground mt-0.5",
 						children: "Пока флажок снят, вкладка не отправляет команды на сервер и не открывает WebRCON. Включение требует права на изменение сервера (server.write / console.write / admin.write)."
 					})] })]
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-wrap gap-2",
 					children: [
-						/* @__PURE__ */ (0, I.jsxs)(L, {
+						/* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
-							disabled: _ != null,
+							disabled: g != null,
 							onClick: () => void D(),
-							children: [_ === "save" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(me, { className: "h-3.5 w-3.5" }), " Сохранить настройки"]
+							children: [g === "save" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(fe, { className: "h-3.5 w-3.5" }), " Сохранить настройки"]
 						}),
-						/* @__PURE__ */ (0, I.jsxs)(L, {
+						/* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
 							variant: "outline",
-							disabled: _ != null,
-							onClick: () => void ee(),
-							children: [_ === "test" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(be, { className: "h-3.5 w-3.5" }), " Проверить RCON"]
-						}),
-						r.connected || r.connecting ? /* @__PURE__ */ (0, I.jsxs)(L, {
-							size: "sm",
-							variant: "outline",
-							disabled: _ != null,
+							disabled: g != null,
 							onClick: () => void k(),
-							children: [_ === "disconnect" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : null, " Отключиться"]
-						}) : /* @__PURE__ */ (0, I.jsxs)(L, {
+							children: [g === "test" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(ve, { className: "h-3.5 w-3.5" }), " Проверить RCON"]
+						}),
+						r.connected || r.connecting ? /* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
 							variant: "outline",
-							disabled: _ != null || !t.enabled,
+							disabled: g != null,
+							onClick: () => void ne(),
+							children: [g === "disconnect" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : null, " Отключиться"]
+						}) : /* @__PURE__ */ (0, L.jsxs)(R, {
+							size: "sm",
+							variant: "outline",
+							disabled: g != null || !t.enabled,
 							onClick: () => void te(),
-							children: [_ === "connect" ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(ue, { className: "h-3.5 w-3.5" }), " Подключиться"]
+							children: [g === "connect" ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(le, { className: "h-3.5 w-3.5" }), " Подключиться"]
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("p", {
+				/* @__PURE__ */ (0, L.jsxs)("p", {
 					className: "mt-2 text-[11px] text-muted-foreground",
 					children: [
 						"«Проверить RCON» отправляет безвредную команду ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "serverinfo"
 						}),
 						" на отдельном соединении, а затем оставляет постоянное подключение для консоли и чата. Результат проверки записывается в журнал."
 					]
 				}),
-				y ? /* @__PURE__ */ (0, I.jsx)("div", {
-					className: `mt-3 rounded-md border px-3 py-2 text-xs ${y.tone === "ok" ? "border-emerald-700/40 bg-emerald-950/30 text-emerald-300" : "border-red-700/40 bg-red-950/30 text-red-300"}`,
-					children: y.text
+				v ? /* @__PURE__ */ (0, L.jsx)("div", {
+					className: `mt-3 rounded-md border px-3 py-2 text-xs ${v.tone === "ok" ? "border-emerald-700/40 bg-emerald-950/30 text-emerald-300" : "border-red-700/40 bg-red-950/30 text-red-300"}`,
+					children: v.text
 				}) : null,
-				x ? /* @__PURE__ */ (0, I.jsxs)("div", {
+				b ? /* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "mt-3 rounded-md border border-border bg-black/20 px-3 py-2 text-xs space-y-1",
-					children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "flex flex-wrap items-center gap-2",
 						children: [
-							/* @__PURE__ */ (0, I.jsx)(z, {
+							/* @__PURE__ */ (0, L.jsx)(z, {
 								tone: "green",
 								children: "RCON OK"
 							}),
-							/* @__PURE__ */ (0, I.jsxs)("span", {
+							/* @__PURE__ */ (0, L.jsxs)("span", {
 								className: "font-mono",
 								children: [
-									x.host,
+									b.host,
 									":",
-									x.port
+									b.port
 								]
 							}),
-							/* @__PURE__ */ (0, I.jsx)(z, {
+							/* @__PURE__ */ (0, L.jsx)(z, {
 								tone: "blue",
-								children: x.sourceLabel || x.source
+								children: b.sourceLabel || b.source
 							}),
-							/* @__PURE__ */ (0, I.jsxs)("span", {
+							/* @__PURE__ */ (0, L.jsxs)("span", {
 								className: "text-muted-foreground",
 								children: [
 									"ответ ",
-									x.latencyMs,
+									b.latencyMs,
 									" мс"
 								]
 							})
 						]
-					}), x.output ? /* @__PURE__ */ (0, I.jsx)("div", {
+					}), b.output ? /* @__PURE__ */ (0, L.jsx)("div", {
 						className: "font-mono text-[11px] text-muted-foreground break-words",
-						children: x.output
+						children: b.output
 					}) : null]
 				}) : null
-			] }), /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+			] }), /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-					children: [/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+					children: [/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 						className: "flex items-center gap-2 mb-0",
-						children: [/* @__PURE__ */ (0, I.jsx)(ne, { className: "h-4 w-4" }), " Параметры подключения"]
-					}) }), /* @__PURE__ */ (0, I.jsxs)(L, {
+						children: [/* @__PURE__ */ (0, L.jsx)(ee, { className: "h-4 w-4" }), " Параметры подключения"]
+					}) }), /* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "xs",
 						variant: "outline",
-						disabled: C,
-						onClick: () => void T(),
-						children: [C ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : /* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3 w-3" }), " Определить заново"]
+						disabled: S,
+						onClick: () => void w(),
+						children: [S ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : /* @__PURE__ */ (0, L.jsx)(de, { className: "h-3 w-3" }), " Определить заново"]
 					})]
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "mb-4 rounded-md border border-border p-3 space-y-1.5 text-xs",
 					children: [
-						/* @__PURE__ */ (0, I.jsxs)("div", {
+						/* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-2",
 							children: [
-								/* @__PURE__ */ (0, I.jsx)(z, {
+								/* @__PURE__ */ (0, L.jsx)(z, {
 									tone: A?.available ? "green" : A ? "amber" : "zinc",
 									children: A ? A.available ? "WebRCON доступен" : "WebRCON недоступен" : "Проверка…"
 								}),
-								/* @__PURE__ */ (0, I.jsx)(z, {
+								/* @__PURE__ */ (0, L.jsx)(z, {
 									tone: r.connected ? "green" : r.connecting ? "amber" : "zinc",
 									children: r.connected ? "Подключён" : r.connecting ? "Подключение…" : "Отключён"
 								}),
-								A?.sourceLabel ? /* @__PURE__ */ (0, I.jsxs)(z, {
+								A?.sourceLabel ? /* @__PURE__ */ (0, L.jsxs)(z, {
 									tone: "blue",
 									children: ["источник: ", A.sourceLabel]
 								}) : null
 							]
 						}),
-						A?.available ? /* @__PURE__ */ (0, I.jsxs)(I.Fragment, { children: [
-							/* @__PURE__ */ (0, I.jsxs)("div", { children: [
+						A?.available ? /* @__PURE__ */ (0, L.jsxs)(L.Fragment, { children: [
+							/* @__PURE__ */ (0, L.jsxs)("div", { children: [
 								"Адрес: ",
-								/* @__PURE__ */ (0, I.jsxs)("span", {
+								/* @__PURE__ */ (0, L.jsxs)("span", {
 									className: "font-mono",
 									children: [
 										A.host,
@@ -12177,54 +12153,54 @@ function ln({ serverId: e, settings: t, transport: n, connection: r, onUpdated: 
 										A.port
 									]
 								}),
-								A.portSourceLabel ? /* @__PURE__ */ (0, I.jsxs)("span", {
+								A.portSourceLabel ? /* @__PURE__ */ (0, L.jsxs)("span", {
 									className: "text-muted-foreground",
 									children: [" · порт: ", A.portSourceLabel]
 								}) : null
 							] }),
-							A.cfgPath ? /* @__PURE__ */ (0, I.jsxs)("div", {
+							A.cfgPath ? /* @__PURE__ */ (0, L.jsxs)("div", {
 								className: "text-muted-foreground",
-								children: ["Конфиг: ", /* @__PURE__ */ (0, I.jsx)("span", {
+								children: ["Конфиг: ", /* @__PURE__ */ (0, L.jsx)("span", {
 									className: "font-mono break-all",
 									children: A.cfgPath
 								})]
 							}) : null,
-							A.envKeys && A.envKeys.length > 0 ? /* @__PURE__ */ (0, I.jsxs)("div", {
+							A.envKeys && A.envKeys.length > 0 ? /* @__PURE__ */ (0, L.jsxs)("div", {
 								className: "text-muted-foreground",
 								title: "Имена переменных окружения сервера (значения не показываются)",
-								children: ["Переменные окружения RCON: ", /* @__PURE__ */ (0, I.jsx)("span", {
+								children: ["Переменные окружения RCON: ", /* @__PURE__ */ (0, L.jsx)("span", {
 									className: "font-mono",
 									children: A.envKeys.join(", ")
 								})]
-							}) : /* @__PURE__ */ (0, I.jsx)("div", {
+							}) : /* @__PURE__ */ (0, L.jsx)("div", {
 								className: "text-muted-foreground",
 								children: "В окружении сервера нет переменных с RCON в названии (ожидаются RCON_PASS и RCON_PORT)."
 							})
-						] }) : A?.reason ? /* @__PURE__ */ (0, I.jsx)("div", {
+						] }) : A?.reason ? /* @__PURE__ */ (0, L.jsx)("div", {
 							className: "text-amber-300",
 							children: A.reason
 						}) : null,
-						A && A.envKeys && A.envKeys.length > 0 && !A.available ? /* @__PURE__ */ (0, I.jsxs)("div", {
+						A && A.envKeys && A.envKeys.length > 0 && !A.available ? /* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "text-muted-foreground",
-							children: ["Переменные окружения RCON: ", /* @__PURE__ */ (0, I.jsx)("span", {
+							children: ["Переменные окружения RCON: ", /* @__PURE__ */ (0, L.jsx)("span", {
 								className: "font-mono",
 								children: A.envKeys.join(", ")
 							})]
 						}) : null,
-						r.lastError ? /* @__PURE__ */ (0, I.jsxs)("div", {
+						r.lastError ? /* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "text-red-300 break-words",
 							children: ["Последняя ошибка соединения: ", r.lastError]
 						}) : null
 					]
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "space-y-2",
 					children: [
-						/* @__PURE__ */ (0, I.jsxs)("div", { children: [/* @__PURE__ */ (0, I.jsx)("label", {
+						/* @__PURE__ */ (0, L.jsxs)("div", { children: [/* @__PURE__ */ (0, L.jsx)("label", {
 							className: "block text-xs font-medium text-muted-foreground mb-1",
 							htmlFor: "rust-rcon-host",
 							children: "Адрес RCON (необязательно)"
-						}), /* @__PURE__ */ (0, I.jsx)(B, {
+						}), /* @__PURE__ */ (0, L.jsx)(B, {
 							id: "rust-rcon-host",
 							value: u,
 							onChange: (e) => d(e.target.value),
@@ -12234,13 +12210,13 @@ function ln({ serverId: e, settings: t, transport: n, connection: r, onUpdated: 
 							spellCheck: !1,
 							autoComplete: "off"
 						})] }),
-						/* @__PURE__ */ (0, I.jsxs)("div", {
+						/* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
-							children: [/* @__PURE__ */ (0, I.jsxs)("div", { children: [/* @__PURE__ */ (0, I.jsx)("label", {
+							children: [/* @__PURE__ */ (0, L.jsxs)("div", { children: [/* @__PURE__ */ (0, L.jsx)("label", {
 								className: "block text-xs font-medium text-muted-foreground mb-1",
 								htmlFor: "rust-rcon-port",
 								children: "Порт RCON (необязательно)"
-							}), /* @__PURE__ */ (0, I.jsx)(B, {
+							}), /* @__PURE__ */ (0, L.jsx)(B, {
 								id: "rust-rcon-port",
 								value: f,
 								onChange: (e) => p(e.target.value),
@@ -12250,25 +12226,25 @@ function ln({ serverId: e, settings: t, transport: n, connection: r, onUpdated: 
 								maxLength: 5,
 								spellCheck: !1,
 								autoComplete: "off"
-							})] }), /* @__PURE__ */ (0, I.jsxs)("div", { children: [/* @__PURE__ */ (0, I.jsxs)("label", {
+							})] }), /* @__PURE__ */ (0, L.jsxs)("div", { children: [/* @__PURE__ */ (0, L.jsxs)("label", {
 								className: "block text-xs font-medium text-muted-foreground mb-1",
 								htmlFor: "rust-rcon-pass",
 								children: [
-									/* @__PURE__ */ (0, I.jsx)(ce, { className: "inline h-3 w-3 mr-1" }),
+									/* @__PURE__ */ (0, L.jsx)(oe, { className: "inline h-3 w-3 mr-1" }),
 									"Пароль RCON ",
-									t.rconConfigured ? /* @__PURE__ */ (0, I.jsx)(z, {
+									t.rconConfigured ? /* @__PURE__ */ (0, L.jsx)(z, {
 										tone: "green",
 										children: "сохранён"
-									}) : /* @__PURE__ */ (0, I.jsx)(z, {
+									}) : /* @__PURE__ */ (0, L.jsx)(z, {
 										tone: "zinc",
 										children: "не задан"
 									})
 								]
-							}), /* @__PURE__ */ (0, I.jsx)(B, {
+							}), /* @__PURE__ */ (0, L.jsx)(B, {
 								id: "rust-rcon-pass",
 								type: "password",
 								value: m,
-								onChange: (e) => g(e.target.value),
+								onChange: (e) => h(e.target.value),
 								placeholder: t.rconConfigured ? "Оставьте пустым, чтобы не менять" : "Пусто — из server.cfg / +rcon.password",
 								className: "font-mono",
 								maxLength: 128,
@@ -12276,63 +12252,63 @@ function ln({ serverId: e, settings: t, transport: n, connection: r, onUpdated: 
 								autoComplete: "new-password"
 							})] })]
 						}),
-						t.rconConfigured ? /* @__PURE__ */ (0, I.jsxs)(L, {
+						t.rconConfigured ? /* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "xs",
 							variant: "ghost",
-							disabled: _ != null,
+							disabled: g != null,
 							onClick: () => void O(),
-							children: [_ === "clear-pass" ? /* @__PURE__ */ (0, I.jsx)(V, { className: "h-3 w-3" }) : null, " Удалить сохранённый пароль"]
+							children: [g === "clear-pass" ? /* @__PURE__ */ (0, L.jsx)(V, { className: "h-3 w-3" }) : null, " Удалить сохранённый пароль"]
 						}) : null
 					]
 				}),
-				/* @__PURE__ */ (0, I.jsxs)("p", {
+				/* @__PURE__ */ (0, L.jsxs)("p", {
 					className: "mt-3 text-[11px] text-muted-foreground",
 					children: [
 						"Пароль RCON хранится на сервере панели только для записи и никогда не возвращается в ответах API — вкладка знает лишь, задан ли он. Ручные значения имеют приоритет над автоопределением. Источники автоопределения: команда запуска (",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "+rcon.port"
 						}),
 						", ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "+rcon.password"
 						}),
 						",",
 						" ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "+rcon.web true"
 						}),
 						", ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "+server.identity"
 						}),
 						"), переменные окружения (",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "RCON_PORT"
 						}),
 						", ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "RCON_PASS"
 						}),
 						" /",
 						" ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "RCON_PASSWORD"
 						}),
 						") и конфиг сервера",
 						" ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "server/<identity>/cfg/server.cfg"
 						}),
 						" / ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "rustserver.cfg"
 						}),
@@ -12344,56 +12320,56 @@ function ln({ serverId: e, settings: t, transport: n, connection: r, onUpdated: 
 	});
 }
 // frontend/components.tsx
-var un = {
+var cn = {
 	connected: !1,
 	connecting: !1,
 	host: null,
 	port: null,
 	source: null,
 	lastError: null
-}, dn = [
+}, ln = [
 	{
 		id: "console",
 		label: "Консоль",
-		icon: Se
+		icon: be
 	},
 	{
 		id: "players",
 		label: "Игроки",
-		icon: Te
+		icon: Ce
 	},
 	{
 		id: "chat",
 		label: "Чат",
-		icon: N
+		icon: ce
 	},
 	{
 		id: "server",
 		label: "Сервер",
-		icon: _e
+		icon: he
 	},
 	{
 		id: "oxide",
 		label: "Oxide/uMod",
-		icon: de
+		icon: N
 	},
 	{
 		id: "bans",
 		label: "Баны",
-		icon: A
+		icon: te
 	},
 	{
 		id: "audit",
 		label: "Журнал",
-		icon: he
+		icon: pe
 	},
 	{
 		id: "settings",
 		label: "Настройки",
-		icon: ve
+		icon: ge
 	}
-], fn = 600, pn = 400;
-function mn(e) {
+], un = 600, dn = 400;
+function fn(e) {
 	return {
 		key: `${e.ts ?? ""}-${e.userId}-${e.time ?? ""}-${Math.random().toString(36).slice(2, 8)}`,
 		ts: e.ts ?? (/* @__PURE__ */ new Date()).toISOString(),
@@ -12403,69 +12379,69 @@ function mn(e) {
 		userId: e.userId ?? ""
 	};
 }
-function hn({ serverId: e }) {
-	let [t, n] = (0, h.useState)("console"), [r, i] = (0, h.useState)(0), [a, o] = (0, h.useState)(null), [s, c] = (0, h.useState)(null), [l, u] = (0, h.useState)(un), [d, f] = (0, h.useState)(!0), [p, m] = (0, h.useState)(null), [g, _] = (0, h.useState)(!1), [v, y] = (0, h.useState)(null), [b, x] = (0, h.useState)(null), [S, C] = (0, h.useState)([]), [w, T] = (0, h.useState)(null), [E, D] = (0, h.useState)(null), [O, ee] = (0, h.useState)(null), [te, k] = (0, h.useState)(null), [ne, A] = (0, h.useState)([]), [re, ie] = (0, h.useState)([]), [j, M] = (0, h.useState)(!1), [oe, se] = (0, h.useState)(0), [ce, le] = (0, h.useState)(() => Date.now()), N = (0, h.useRef)(0), ue = (0, h.useRef)(!1), de = (0, h.useRef)(!1), me = (0, h.useRef)(l);
+function pn({ serverId: e }) {
+	let [t, n] = (0, T.useState)("console"), [r, i] = (0, T.useState)(0), [a, o] = (0, T.useState)(null), [s, c] = (0, T.useState)(null), [l, u] = (0, T.useState)(cn), [d, f] = (0, T.useState)(!0), [p, m] = (0, T.useState)(null), [h, g] = (0, T.useState)(!1), [_, v] = (0, T.useState)(null), [y, b] = (0, T.useState)(null), [x, S] = (0, T.useState)([]), [C, w] = (0, T.useState)(null), [E, D] = (0, T.useState)(null), [O, k] = (0, T.useState)(null), [ee, te] = (0, T.useState)(null), [ne, A] = (0, T.useState)([]), [re, ie] = (0, T.useState)([]), [M, ae] = (0, T.useState)(!1), [oe, se] = (0, T.useState)(0), [ce, le] = (0, T.useState)(() => Date.now()), N = (0, T.useRef)(0), fe = (0, T.useRef)(!1), pe = (0, T.useRef)(!1), me = (0, T.useRef)(l);
 	me.current = l;
-	let he = (0, h.useRef)(e);
+	let he = (0, T.useRef)(e);
 	he.current = e;
-	let ge = () => `${Date.now()}-${++N.current}`, _e = (0, h.useCallback)(() => se((e) => e + 1), []), ye = (0, h.useCallback)((e) => {
+	let _e = () => `${Date.now()}-${++N.current}`, ve = (0, T.useCallback)(() => se((e) => e + 1), []), ye = (0, T.useCallback)((e) => {
 		e.length && A((t) => {
 			let n = e.map((e) => ({
-				key: ge(),
+				key: _e(),
 				ts: e.ts ?? (/* @__PURE__ */ new Date()).toISOString(),
 				line: e.line,
 				kind: e.kind ?? "out"
 			})), r = [...t, ...n];
-			return r.length > fn ? r.slice(-600) : r;
+			return r.length > un ? r.slice(-600) : r;
 		});
-	}, []), be = (0, h.useCallback)(() => A([]), []), xe = (0, h.useCallback)(async (e = !1) => {
+	}, []), be = (0, T.useCallback)(() => A([]), []), xe = (0, T.useCallback)(async (e = !1) => {
 		let t = he.current;
 		try {
-			let e = await ze(t);
+			let e = await Ie(t);
 			if (he.current !== t) return;
-			y(e), x(e.fetchedAt), e.oxide !== null && e.oxide !== void 0 && (ee(e.oxide), k(e.oxideVersion)), e.connection && u(e.connection), D(null);
+			v(e), b(e.fetchedAt), e.oxide !== null && e.oxide !== void 0 && (k(e.oxide), te(e.oxideVersion)), e.connection && u(e.connection), D(null);
 		} catch (n) {
-			!e && he.current === t && D(wt(n, "Не удалось получить serverinfo"));
+			!e && he.current === t && D(St(n, "Не удалось получить serverinfo"));
 		}
-	}, []), Se = (0, h.useCallback)(async (e = !1) => {
+	}, []), Ce = (0, T.useCallback)(async (e = !1) => {
 		let t = he.current;
 		try {
-			let n = await Be(t);
+			let n = await Le(t);
 			if (he.current !== t) return;
-			C(n), T((/* @__PURE__ */ new Date()).toISOString()), e || D(null);
+			S(n), w((/* @__PURE__ */ new Date()).toISOString()), e || D(null);
 		} catch (n) {
-			!e && he.current === t && D(wt(n, "Не удалось получить playerlist"));
+			!e && he.current === t && D(St(n, "Не удалось получить playerlist"));
 		}
-	}, []), Ce = (0, h.useCallback)(async () => {
+	}, []), we = (0, T.useCallback)(async () => {
 		let e = he.current;
 		try {
-			let t = await Ve(e);
+			let t = await Re(e);
 			if (he.current !== e) return;
-			C(t.players), T((/* @__PURE__ */ new Date()).toISOString()), D(null), _e();
+			S(t.players), w((/* @__PURE__ */ new Date()).toISOString()), D(null), ve();
 		} catch (e) {
 			try {
-				await Se(!1);
+				await Ce(!1);
 			} catch {
-				D(wt(e, "Не удалось обновить список игроков"));
+				D(St(e, "Не удалось обновить список игроков"));
 			}
 		}
-	}, [_e, Se]);
-	(0, h.useEffect)(() => {
+	}, [ve, Ce]);
+	(0, T.useEffect)(() => {
 		let t = !1;
-		return de.current = !1, ue.current = !1, n("console"), o(null), c(null), u(un), f(!0), m(null), y(null), x(null), C([]), T(null), D(null), ee(null), k(null), A([]), ie([]), se(0), (async () => {
+		return pe.current = !1, fe.current = !1, n("console"), o(null), c(null), u(cn), f(!0), m(null), v(null), b(null), S([]), w(null), D(null), k(null), te(null), A([]), ie([]), se(0), (async () => {
 			try {
-				let [n, r] = await Promise.all([Me(e), Pe(e).catch(() => null)]);
+				let [n, r] = await Promise.all([ke(e), je(e).catch(() => null)]);
 				if (t) return;
-				if (o(n), u(n.connection), de.current = n.settings.enabled, r && c(r), f(!1), n.settings.enabled) try {
-					let n = await Ie(e);
+				if (o(n), u(n.connection), pe.current = n.settings.enabled, r && c(r), f(!1), n.settings.enabled) try {
+					let n = await Ne(e);
 					if (t) return;
-					u(n.connection), n.transport && c(n.transport), n.available ? (xe(!1), Se(!1)) : n.reason && D(n.reason);
+					u(n.connection), n.transport && c(n.transport), n.available ? (xe(!1), Ce(!1)) : n.reason && D(n.reason);
 				} catch (e) {
-					t || D(wt(e, "Не удалось подключиться к RCON"));
+					t || D(St(e, "Не удалось подключиться к RCON"));
 				}
 			} catch (e) {
 				if (t) return;
-				m(wt(e, "Не удалось загрузить данные Rust Admin")), f(!1);
+				m(St(e, "Не удалось загрузить данные Rust Admin")), f(!1);
 			}
 		})(), () => {
 			t = !0;
@@ -12474,9 +12450,9 @@ function hn({ serverId: e }) {
 		e,
 		r,
 		xe,
-		Se
-	]), (0, h.useEffect)(() => {
-		let t = ht(e, (t) => {
+		Ce
+	]), (0, T.useEffect)(() => {
+		let t = ft(e, (t) => {
 			if (he.current === e) switch (t.type) {
 				case "console":
 					t.lines.length > 0 && ye(t.lines.map((e) => ({
@@ -12487,8 +12463,8 @@ function hn({ serverId: e }) {
 					break;
 				case "chat":
 					ie((e) => {
-						let n = [...e, mn(t.chat)];
-						return n.length > pn ? n.slice(-400) : n;
+						let n = [...e, fn(t.chat)];
+						return n.length > dn ? n.slice(-400) : n;
 					});
 					break;
 				case "connection":
@@ -12497,40 +12473,40 @@ function hn({ serverId: e }) {
 				case "changed": se((e) => e + 1);
 			}
 		}, (t) => {
-			he.current === e && M(t);
+			he.current === e && ae(t);
 		});
 		return () => {
-			t(), M(!1);
+			t(), ae(!1);
 		};
-	}, [e, ye]), (0, h.useEffect)(() => {
-		if (!l.connected || ue.current) return;
-		ue.current = !0;
+	}, [e, ye]), (0, T.useEffect)(() => {
+		if (!l.connected || fe.current) return;
+		fe.current = !0;
 		let t = e, n = !1;
-		return Re(t).then((e) => {
+		return Fe(t).then((e) => {
 			n || he.current !== t || (e.lines.length > 0 && A((t) => t.length > 0 ? t : e.lines.slice(-600).map((e) => ({
-				key: ge(),
+				key: _e(),
 				ts: e.ts,
 				line: e.line,
 				kind: "out"
-			}))), e.chats.length > 0 && ie((t) => t.length > 0 ? t : e.chats.slice(-200).map(mn)), e.connection && u(e.connection));
+			}))), e.chats.length > 0 && ie((t) => t.length > 0 ? t : e.chats.slice(-200).map(fn)), e.connection && u(e.connection));
 		}).catch(() => {
-			ue.current = !1;
+			fe.current = !1;
 		}), () => {
 			n = !0;
 		};
-	}, [l.connected, e]), (0, h.useEffect)(() => {
-		l.connected && de.current && (xe(!1), Se(!1));
+	}, [l.connected, e]), (0, T.useEffect)(() => {
+		l.connected && pe.current && (xe(!1), Ce(!1));
 	}, [
 		l.connected,
 		xe,
-		Se
-	]), (0, h.useEffect)(() => {
+		Ce
+	]), (0, T.useEffect)(() => {
 		if (!a?.settings.enabled) return;
 		let t = !1, n = async () => {
 			if (!t && (typeof document > "u" || document.visibilityState !== "hidden")) {
-				if (me.current.connected) xe(!0), Se(!0);
+				if (me.current.connected) xe(!0), Ce(!0);
 				else try {
-					let n = await Ie(e);
+					let n = await Ne(e);
 					if (t) return;
 					n.transport && c(n.transport), u(n.connection), !n.available && n.reason && D(n.reason), n.available && D(null);
 				} catch {}
@@ -12545,281 +12521,281 @@ function hn({ serverId: e }) {
 		e,
 		a?.settings.enabled,
 		xe,
-		Se
-	]), (0, h.useEffect)(() => {
+		Ce
+	]), (0, T.useEffect)(() => {
 		let e = setInterval(() => le(Date.now()), 1e4);
 		return () => clearInterval(e);
 	}, []);
 	let Te = async () => {
-		_(!0);
+		g(!0);
 		try {
-			let [t, n] = await Promise.all([Me(e).catch(() => null), Pe(e).catch(() => null)]);
-			if (t && (o(t), u(t.connection), de.current = t.settings.enabled), n && c(n), de.current) {
-				if (l.connected) await Promise.all([xe(!1), Se(!1)]);
+			let [t, n] = await Promise.all([ke(e).catch(() => null), je(e).catch(() => null)]);
+			if (t && (o(t), u(t.connection), pe.current = t.settings.enabled), n && c(n), pe.current) {
+				if (l.connected) await Promise.all([xe(!1), Ce(!1)]);
 				else try {
-					let t = await Ie(e);
-					u(t.connection), t.transport && c(t.transport), t.available ? await Promise.all([xe(!1), Se(!1)]) : t.reason && D(t.reason);
+					let t = await Ne(e);
+					u(t.connection), t.transport && c(t.transport), t.available ? await Promise.all([xe(!1), Ce(!1)]) : t.reason && D(t.reason);
 				} catch (e) {
-					D(wt(e, "Не удалось подключиться к RCON"));
+					D(St(e, "Не удалось подключиться к RCON"));
 				}
 				se((e) => e + 1);
 			}
 		} finally {
-			_(!1);
+			g(!1);
 		}
-	}, Ee = (0, h.useCallback)((e) => {
-		de.current = e.enabled, o((t) => t && {
+	}, Ee = (0, T.useCallback)((e) => {
+		pe.current = e.enabled, o((t) => t && {
 			...t,
 			settings: e
-		}), e.enabled || (y(null), x(null), C([]), T(null), D(null), ue.current = !1);
-	}, []), De = (0, h.useCallback)((e) => u(e), []), Oe = (0, h.useCallback)((e) => {
-		ee(e), e || k(null);
+		}), e.enabled || (v(null), b(null), S([]), w(null), D(null), fe.current = !1);
+	}, []), De = (0, T.useCallback)((e) => u(e), []), P = (0, T.useCallback)((e) => {
+		k(e), e || te(null);
 	}, []);
-	if (d && !a) return /* @__PURE__ */ (0, I.jsxs)("div", {
+	if (d && !a) return /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, I.jsx)(St, { className: "h-24 w-full" }),
-			/* @__PURE__ */ (0, I.jsx)(St, { className: "h-9 w-full max-w-3xl" }),
-			/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-24 w-full" }),
+			/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-9 w-full max-w-3xl" }),
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "grid grid-cols-2 lg:grid-cols-4 gap-3",
 				children: [
-					/* @__PURE__ */ (0, I.jsx)(St, { className: "h-24 w-full" }),
-					/* @__PURE__ */ (0, I.jsx)(St, { className: "h-24 w-full" }),
-					/* @__PURE__ */ (0, I.jsx)(St, { className: "h-24 w-full" }),
-					/* @__PURE__ */ (0, I.jsx)(St, { className: "h-24 w-full" })
+					/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-24 w-full" }),
+					/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-24 w-full" }),
+					/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-24 w-full" }),
+					/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-24 w-full" })
 				]
 			}),
-			/* @__PURE__ */ (0, I.jsx)(St, { className: "h-96 w-full" })
+			/* @__PURE__ */ (0, L.jsx)(bt, { className: "h-96 w-full" })
 		]
 	});
-	if (p && !a) return /* @__PURE__ */ (0, I.jsxs)(yt, { children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+	if (p && !a) return /* @__PURE__ */ (0, L.jsxs)(gt, { children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "flex items-start gap-2 text-sm text-red-300",
-		children: [/* @__PURE__ */ (0, I.jsx)(we, { className: "h-4 w-4 mt-0.5 shrink-0" }), /* @__PURE__ */ (0, I.jsxs)("div", { children: [/* @__PURE__ */ (0, I.jsx)("div", {
+		children: [/* @__PURE__ */ (0, L.jsx)(Se, { className: "h-4 w-4 mt-0.5 shrink-0" }), /* @__PURE__ */ (0, L.jsxs)("div", { children: [/* @__PURE__ */ (0, L.jsx)("div", {
 			className: "font-medium",
 			children: "Не удалось открыть Rust Admin"
-		}), /* @__PURE__ */ (0, I.jsx)("div", {
+		}), /* @__PURE__ */ (0, L.jsx)("div", {
 			className: "text-xs mt-1 text-muted-foreground",
 			children: p
 		})] })]
-	}), /* @__PURE__ */ (0, I.jsxs)(L, {
+	}), /* @__PURE__ */ (0, L.jsxs)(R, {
 		size: "sm",
 		variant: "outline",
 		className: "mt-3",
 		onClick: () => i((e) => e + 1),
-		children: [/* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Повторить"]
+		children: [/* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Повторить"]
 	})] });
 	if (!a) return null;
-	let ke = a.settings.enabled, P = v?.info ?? null;
-	return E && l.connected, /* @__PURE__ */ (0, I.jsxs)("div", {
+	let F = a.settings.enabled, I = _?.info ?? null;
+	return E && l.connected, /* @__PURE__ */ (0, L.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-				/* @__PURE__ */ (0, I.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+				/* @__PURE__ */ (0, L.jsxs)("div", {
 					className: "flex flex-wrap items-start justify-between gap-3",
-					children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "min-w-0",
-						children: [/* @__PURE__ */ (0, I.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-2",
 							children: [
-								/* @__PURE__ */ (0, I.jsx)(ae, { className: "h-5 w-5 text-primary shrink-0" }),
-								/* @__PURE__ */ (0, I.jsx)("h2", {
+								/* @__PURE__ */ (0, L.jsx)(j, { className: "h-5 w-5 text-primary shrink-0" }),
+								/* @__PURE__ */ (0, L.jsx)("h2", {
 									className: "text-lg font-semibold",
 									children: "Rust Admin"
 								}),
-								a.server.name ? /* @__PURE__ */ (0, I.jsxs)("span", {
+								a.server.name ? /* @__PURE__ */ (0, L.jsxs)("span", {
 									className: "text-sm text-muted-foreground truncate",
 									children: ["· ", a.server.name]
 								}) : null,
-								a.server.status ? /* @__PURE__ */ (0, I.jsxs)(z, {
+								a.server.status ? /* @__PURE__ */ (0, L.jsxs)(z, {
 									tone: "zinc",
 									children: ["сервер: ", a.server.status]
 								}) : null
 							]
-						}), /* @__PURE__ */ (0, I.jsxs)("div", {
+						}), /* @__PURE__ */ (0, L.jsxs)("div", {
 							className: "mt-2 flex flex-wrap items-center gap-1.5",
 							children: [
-								ke ? l.connected ? /* @__PURE__ */ (0, I.jsxs)(z, {
+								F ? l.connected ? /* @__PURE__ */ (0, L.jsxs)(z, {
 									tone: "green",
 									title: l.host ? `${l.host}:${l.port}` : void 0,
 									children: ["RCON подключён", l.port ? ` :${l.port}` : ""]
-								}) : l.connecting ? /* @__PURE__ */ (0, I.jsx)(z, {
+								}) : l.connecting ? /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "amber",
 									children: "RCON: подключение…"
-								}) : /* @__PURE__ */ (0, I.jsx)(z, {
+								}) : /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "red",
 									title: l.lastError ?? void 0,
 									children: "RCON отключён"
-								}) : /* @__PURE__ */ (0, I.jsx)(z, {
+								}) : /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "amber",
 									children: "не включён"
 								}),
-								O === !0 ? /* @__PURE__ */ (0, I.jsxs)(z, {
+								O === !0 ? /* @__PURE__ */ (0, L.jsxs)(z, {
 									tone: "purple",
-									children: ["Oxide/uMod", te ? ` ${te}` : ""]
-								}) : O === !1 ? /* @__PURE__ */ (0, I.jsx)(z, {
+									children: ["Oxide/uMod", ee ? ` ${ee}` : ""]
+								}) : O === !1 ? /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "zinc",
 									title: "Команды oxide.* на этом сервере недоступны",
 									children: "Oxide/uMod не обнаружен"
-								}) : /* @__PURE__ */ (0, I.jsx)(z, {
+								}) : /* @__PURE__ */ (0, L.jsx)(z, {
 									tone: "zinc",
 									children: "Oxide/uMod: неизвестно"
 								}),
-								/* @__PURE__ */ (0, I.jsxs)(z, {
-									tone: j ? "blue" : "zinc",
+								/* @__PURE__ */ (0, L.jsxs)(z, {
+									tone: M ? "blue" : "zinc",
 									title: "Живые обновления вкладки через WebSocket панели",
 									children: [
-										/* @__PURE__ */ (0, I.jsx)(fe, { className: "h-3 w-3 mr-1" }),
+										/* @__PURE__ */ (0, L.jsx)(ue, { className: "h-3 w-3 mr-1" }),
 										" ",
-										j ? "живые события" : "WS переподключается"
+										M ? "живые события" : "WS переподключается"
 									]
 								}),
-								/* @__PURE__ */ (0, I.jsxs)(z, {
+								/* @__PURE__ */ (0, L.jsxs)(z, {
 									tone: "zinc",
 									children: ["записей в журнале: ", a.actionCount]
 								})
 							]
 						})]
-					}), /* @__PURE__ */ (0, I.jsxs)("div", {
+					}), /* @__PURE__ */ (0, L.jsxs)("div", {
 						className: "flex items-center gap-2",
-						children: [b ? /* @__PURE__ */ (0, I.jsxs)("span", {
+						children: [y ? /* @__PURE__ */ (0, L.jsxs)("span", {
 							className: "text-[11px] text-muted-foreground hidden sm:inline",
-							title: Et(b),
-							children: ["обновлено ", Tt(b, ce)]
-						}) : null, /* @__PURE__ */ (0, I.jsxs)(L, {
+							title: wt(y),
+							children: ["обновлено ", Ct(y, ce)]
+						}) : null, /* @__PURE__ */ (0, L.jsxs)(R, {
 							size: "sm",
 							variant: "outline",
-							disabled: g,
+							disabled: h,
 							onClick: () => void Te(),
-							children: [g ? /* @__PURE__ */ (0, I.jsx)(V, {}) : /* @__PURE__ */ (0, I.jsx)(pe, { className: "h-3.5 w-3.5" }), " Обновить"]
+							children: [h ? /* @__PURE__ */ (0, L.jsx)(V, {}) : /* @__PURE__ */ (0, L.jsx)(de, { className: "h-3.5 w-3.5" }), " Обновить"]
 						})]
 					})]
 				}),
-				ke ? null : /* @__PURE__ */ (0, I.jsx)("div", {
+				F ? null : /* @__PURE__ */ (0, L.jsx)("div", {
 					className: "mt-3 rounded-md border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300",
 					children: "Rust Admin выключен для этого сервера. Откройте раздел «Настройки», включите вкладку и сохраните — после этого станут доступны консоль, игроки, чат, баны и Oxide/uMod."
 				}),
-				ke && E && t !== "players" ? /* @__PURE__ */ (0, I.jsx)("div", {
+				F && E && t !== "players" ? /* @__PURE__ */ (0, L.jsx)("div", {
 					className: "mt-3 rounded-md border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300",
 					children: E
 				}) : null
 			] }),
-			ke ? /* @__PURE__ */ (0, I.jsxs)("div", {
+			F ? /* @__PURE__ */ (0, L.jsxs)("div", {
 				className: "grid grid-cols-2 lg:grid-cols-4 gap-3",
 				children: [
-					/* @__PURE__ */ (0, I.jsx)(Ct, {
+					/* @__PURE__ */ (0, L.jsx)(xt, {
 						label: "Игроки",
-						value: P ? `${P.players}/${P.maxPlayers}` : "—",
-						sub: P ? P.queued > 0 ? `в очереди: ${P.queued}` : P.joining > 0 ? `подключаются: ${P.joining}` : b ? `обновлено ${Dt(b)}` : void 0 : l.connected ? "загрузка…" : "нет соединения RCON"
+						value: I ? `${I.players}/${I.maxPlayers}` : "—",
+						sub: I ? I.queued > 0 ? `в очереди: ${I.queued}` : I.joining > 0 ? `подключаются: ${I.joining}` : y ? `обновлено ${Tt(y)}` : void 0 : l.connected ? "загрузка…" : "нет соединения RCON"
 					}),
-					/* @__PURE__ */ (0, I.jsx)(Ct, {
+					/* @__PURE__ */ (0, L.jsx)(xt, {
 						label: "FPS",
-						value: P ? At(P.framerate) : "—",
-						sub: P ? `память: ${jt(P.memory)}` : void 0
+						value: I ? Ot(I.framerate) : "—",
+						sub: I ? `память: ${kt(I.memory)}` : void 0
 					}),
-					/* @__PURE__ */ (0, I.jsx)(Ct, {
+					/* @__PURE__ */ (0, L.jsx)(xt, {
 						label: "Сущности",
-						value: P ? At(P.entityCount) : "—",
-						sub: P ? `коллекций: ${At(P.collections)}` : void 0
+						value: I ? Ot(I.entityCount) : "—",
+						sub: I ? `коллекций: ${Ot(I.collections)}` : void 0
 					}),
-					/* @__PURE__ */ (0, I.jsx)(Ct, {
+					/* @__PURE__ */ (0, L.jsx)(xt, {
 						label: "Аптайм",
-						value: P ? Ot(P.uptime) : "—",
-						sub: P ? `карта: ${P.map || "—"}${P.gameTime ? ` · ${P.gameTime}` : ""}` : void 0
+						value: I ? Et(I.uptime) : "—",
+						sub: I ? `карта: ${I.map || "—"}${I.gameTime ? ` · ${I.gameTime}` : ""}` : void 0
 					})
 				]
 			}) : null,
-			/* @__PURE__ */ (0, I.jsx)("div", {
+			/* @__PURE__ */ (0, L.jsx)("div", {
 				className: "flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1",
 				role: "tablist",
 				"aria-label": "Разделы Rust Admin",
-				children: dn.map((e) => {
+				children: ln.map((e) => {
 					let r = e.icon, i = t === e.id;
-					return /* @__PURE__ */ (0, I.jsxs)("button", {
+					return /* @__PURE__ */ (0, L.jsxs)("button", {
 						type: "button",
 						role: "tab",
 						"aria-selected": i,
 						onClick: () => n(e.id),
-						className: vt("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors", i ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"),
+						className: ht("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors", i ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"),
 						children: [
-							/* @__PURE__ */ (0, I.jsx)(r, { className: "h-3.5 w-3.5" }),
+							/* @__PURE__ */ (0, L.jsx)(r, { className: "h-3.5 w-3.5" }),
 							e.label,
-							e.id === "players" && S.length > 0 ? /* @__PURE__ */ (0, I.jsx)("span", {
-								className: vt("rounded px-1 text-[10px] font-mono", i ? "bg-black/20" : "bg-muted"),
-								children: S.length
+							e.id === "players" && x.length > 0 ? /* @__PURE__ */ (0, L.jsx)("span", {
+								className: ht("rounded px-1 text-[10px] font-mono", i ? "bg-black/20" : "bg-muted"),
+								children: x.length
 							}) : null,
-							e.id === "chat" && re.length > 0 ? /* @__PURE__ */ (0, I.jsx)("span", {
-								className: vt("rounded px-1 text-[10px] font-mono", i ? "bg-black/20" : "bg-muted"),
+							e.id === "chat" && re.length > 0 ? /* @__PURE__ */ (0, L.jsx)("span", {
+								className: ht("rounded px-1 text-[10px] font-mono", i ? "bg-black/20" : "bg-muted"),
 								children: re.length
 							}) : null
 						]
 					}, e.id);
 				})
 			}),
-			!ke && t !== "settings" ? /* @__PURE__ */ (0, I.jsxs)(yt, { children: [
-				/* @__PURE__ */ (0, I.jsx)(R, { children: /* @__PURE__ */ (0, I.jsxs)("span", {
+			!F && t !== "settings" ? /* @__PURE__ */ (0, L.jsxs)(gt, { children: [
+				/* @__PURE__ */ (0, L.jsx)(_t, { children: /* @__PURE__ */ (0, L.jsxs)("span", {
 					className: "flex items-center gap-2",
-					children: [/* @__PURE__ */ (0, I.jsx)(ae, { className: "h-4 w-4" }), " Включите Rust Admin для этого сервера"]
+					children: [/* @__PURE__ */ (0, L.jsx)(j, { className: "h-4 w-4" }), " Включите Rust Admin для этого сервера"]
 				}) }),
-				/* @__PURE__ */ (0, I.jsxs)("p", {
+				/* @__PURE__ */ (0, L.jsxs)("p", {
 					className: "text-sm text-muted-foreground mb-3",
 					children: [
 						"Вкладка работает по принципу явного согласия: пока Rust Admin не включён в настройках, плагин не отправляет команды на сервер, не открывает WebRCON и не читает конфигурацию. Параметры RCON определяются автоматически из команды запуска, окружения или ",
-						/* @__PURE__ */ (0, I.jsx)("span", {
+						/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "font-mono",
 							children: "server.cfg"
 						}),
 						"; при необходимости их можно задать вручную."
 					]
 				}),
-				/* @__PURE__ */ (0, I.jsx)("div", {
+				/* @__PURE__ */ (0, L.jsx)("div", {
 					className: "flex flex-wrap gap-2",
-					children: /* @__PURE__ */ (0, I.jsxs)(L, {
+					children: /* @__PURE__ */ (0, L.jsxs)(R, {
 						size: "sm",
 						onClick: () => n("settings"),
-						children: [/* @__PURE__ */ (0, I.jsx)(ve, { className: "h-3.5 w-3.5" }), " Перейти в настройки"]
+						children: [/* @__PURE__ */ (0, L.jsx)(ge, { className: "h-3.5 w-3.5" }), " Перейти в настройки"]
 					})
 				})
-			] }) : t === "console" ? /* @__PURE__ */ (0, I.jsx)(qt, {
+			] }) : t === "console" ? /* @__PURE__ */ (0, L.jsx)(Gt, {
 				serverId: e,
 				lines: ne,
 				connected: l.connected,
 				onAppend: ye,
 				onClear: be,
-				onChanged: _e
-			}) : t === "players" ? /* @__PURE__ */ (0, I.jsx)("div", {
+				onChanged: ve
+			}) : t === "players" ? /* @__PURE__ */ (0, L.jsx)("div", {
 				className: "space-y-4",
-				children: /* @__PURE__ */ (0, I.jsx)(Jt, {
+				children: /* @__PURE__ */ (0, L.jsx)(Kt, {
 					serverId: e,
-					players: S,
-					playersAt: w,
+					players: x,
+					playersAt: C,
 					connected: l.connected,
 					liveError: E,
-					onRefresh: Ce,
-					onChanged: _e,
+					onRefresh: we,
+					onChanged: ve,
 					now: ce
 				})
-			}) : t === "chat" ? /* @__PURE__ */ (0, I.jsx)(Yt, {
+			}) : t === "chat" ? /* @__PURE__ */ (0, L.jsx)(qt, {
 				serverId: e,
 				chat: re,
-				onChanged: _e
-			}) : t === "server" ? /* @__PURE__ */ (0, I.jsx)(Qt, {
+				onChanged: ve
+			}) : t === "server" ? /* @__PURE__ */ (0, L.jsx)(Xt, {
 				serverId: e,
-				onChanged: _e
-			}) : t === "oxide" ? /* @__PURE__ */ (0, I.jsx)(en, {
+				onChanged: ve
+			}) : t === "oxide" ? /* @__PURE__ */ (0, L.jsx)(Qt, {
 				serverId: e,
 				available: O,
-				version: te,
+				version: ee,
 				refreshKey: oe,
-				onDetected: Oe,
-				onChanged: _e
-			}) : t === "bans" ? /* @__PURE__ */ (0, I.jsx)(nn, {
+				onDetected: P,
+				onChanged: ve
+			}) : t === "bans" ? /* @__PURE__ */ (0, L.jsx)(en, {
 				serverId: e,
 				refreshKey: oe,
-				onChanged: _e
-			}) : t === "audit" ? /* @__PURE__ */ (0, I.jsx)(sn, {
+				onChanged: ve
+			}) : t === "audit" ? /* @__PURE__ */ (0, L.jsx)(an, {
 				serverId: e,
 				refreshKey: oe
-			}) : /* @__PURE__ */ (0, I.jsx)(ln, {
+			}) : /* @__PURE__ */ (0, L.jsx)(sn, {
 				serverId: e,
 				settings: a.settings,
 				transport: s,
@@ -12827,13 +12803,13 @@ function hn({ serverId: e }) {
 				onUpdated: Ee,
 				onTransport: c,
 				onConnection: De,
-				onChanged: _e
+				onChanged: ve
 			})
 		]
 	});
 }
 // frontend/mount.tsx
-var gn = {
+var mn = {
 	border: "1px solid rgba(248, 113, 113, 0.4)",
 	background: "rgba(127, 29, 29, 0.25)",
 	borderRadius: 8,
@@ -12841,7 +12817,7 @@ var gn = {
 	color: "#fca5a5",
 	fontSize: 13,
 	lineHeight: 1.5
-}, _n = {
+}, hn = {
 	marginTop: 10,
 	border: "1px solid rgba(248, 113, 113, 0.5)",
 	background: "transparent",
@@ -12850,7 +12826,7 @@ var gn = {
 	color: "inherit",
 	fontSize: 12,
 	cursor: "pointer"
-}, vn = class extends h.Component {
+}, gn = class extends T.Component {
 	state = { error: null };
 	static getDerivedStateFromError(e) {
 		return { error: e };
@@ -12862,31 +12838,31 @@ var gn = {
 	}
 	render() {
 		let { error: e } = this.state;
-		return e ? /* @__PURE__ */ (0, I.jsxs)("div", {
-			style: gn,
+		return e ? /* @__PURE__ */ (0, L.jsxs)("div", {
+			style: mn,
 			role: "alert",
 			children: [
-				/* @__PURE__ */ (0, I.jsx)("div", {
+				/* @__PURE__ */ (0, L.jsx)("div", {
 					style: {
 						fontWeight: 600,
 						marginBottom: 4
 					},
 					children: "Не удалось отобразить вкладку Rust Admin"
 				}),
-				/* @__PURE__ */ (0, I.jsx)("div", {
+				/* @__PURE__ */ (0, L.jsx)("div", {
 					style: { wordBreak: "break-word" },
 					children: String(e.message || e)
 				}),
-				/* @__PURE__ */ (0, I.jsx)("button", {
+				/* @__PURE__ */ (0, L.jsx)("button", {
 					type: "button",
-					style: _n,
+					style: hn,
 					onClick: () => this.setState({ error: null }),
 					children: "Повторить"
 				})
 			]
 		}) : this.props.children;
 	}
-}, yn = l({
+}, _n = l({
 	manifest: {
 		name: "rust-admin",
 		version: "1.0.5",
@@ -12898,7 +12874,7 @@ var gn = {
 		id: "rust-admin",
 		label: "Rust Admin",
 		icon: "Crosshair",
-		component: class extends h.Component {
+		component: class extends T.Component {
 			container = null;
 			root = null;
 			didMount = !1;
@@ -12923,15 +12899,15 @@ var gn = {
 				}
 			}
 			tree() {
-				return /* @__PURE__ */ (0, I.jsx)(vn, { children: /* @__PURE__ */ (0, I.jsx)(hn, { serverId: this.props.serverId }) });
+				return /* @__PURE__ */ (0, L.jsx)(gn, { children: /* @__PURE__ */ (0, L.jsx)(pn, { serverId: this.props.serverId }) });
 			}
 			mountRoot() {
 				if (!this.container) return;
-				let e = (0, Oe.createRoot)(this.container);
+				let e = (0, Ee.createRoot)(this.container);
 				this.root = e, e.render(this.tree());
 			}
 			render() {
-				return /* @__PURE__ */ (0, I.jsx)("div", {
+				return /* @__PURE__ */ (0, L.jsx)("div", {
 					ref: this.attach,
 					style: { display: "contents" }
 				});
@@ -12943,4 +12919,4 @@ var gn = {
 		templateFilter: { namePattern: "rust" }
 	}]
 });
-export { yn as default };
+export { _n as default };
