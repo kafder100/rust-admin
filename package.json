@@ -1,6 +1,6 @@
 {
   "name": "rust-admin",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Catalyst plugin: Rust server administration panel over WebRCON",
   "type": "module",

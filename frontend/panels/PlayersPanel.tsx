@@ -158,7 +158,6 @@ export function PlayersPanel({
                 <th className="px-3 py-2">SteamID</th>
                 <th className="px-3 py-2 hidden md:table-cell">Пинг</th>
                 <th className="px-3 py-2 hidden md:table-cell">Здоровье</th>
-                <th className="px-3 py-2 hidden lg:table-cell">В игре</th>
                 <th className="px-3 py-2 text-right">Действия</th>
               </tr>
             </thead>
@@ -170,17 +169,18 @@ export function PlayersPanel({
                     <td className="px-3 py-2">
                       <div className="font-medium">{p.name || <span className="text-muted-foreground">Без имени</span>}</div>
                       {p.address ? <div className="font-mono text-[11px] text-muted-foreground">{p.address}</div> : null}
+                      {/* Время в игре — всегда видно, без привязки к ширине экрана (раньше колонка скрывалась на < lg). */}
+                      <div
+                        className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground"
+                        title="Время игрока на сервере: часы:минуты:секунды"
+                      >
+                        В игре: {formatDuration(p.connectedSeconds + elapsedSeconds)}
+                      </div>
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">{p.steamId}</td>
                     <td className="px-3 py-2 hidden md:table-cell font-mono text-xs">{p.ping} мс</td>
                     <td className="px-3 py-2 hidden md:table-cell font-mono text-xs">
                       {p.health > 0 ? Math.round(p.health) : '—'}
-                    </td>
-                    <td
-                      className="px-3 py-2 hidden lg:table-cell font-mono text-xs tabular-nums text-muted-foreground"
-                      title="Время игрока на сервере: часы:минуты:секунды"
-                    >
-                      {formatDuration(p.connectedSeconds + elapsedSeconds)}
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap justify-end gap-1.5">
