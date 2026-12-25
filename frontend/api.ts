@@ -547,7 +547,8 @@ export async function runTask(serverId: string, taskId: string): Promise<RustTas
 
 export type RustLiveEvent =
   | { type: 'changed'; kinds: string[] }
-  | { type: 'console'; line: string; ts: string }
+  // Бэкенд присылает живой вывод пачками (несколько строк за одно сообщение).
+  | { type: 'console'; lines: Array<{ line: string; ts: string }> }
   | { type: 'chat'; chat: RustChatMessage }
   | { type: 'connection'; connection: RustConnection }
   | { type: 'command-sent'; command: string }
@@ -564,8 +565,14 @@ function toLiveEvent(event: string, data: any): RustLiveEvent {
   switch (event) {
     case 'changed':
       return { type: 'changed', kinds: Array.isArray(data?.kinds) ? data.kinds.map(String) : [] };
-    case 'console':
-      return { type: 'console', line: String(data?.line ?? ''), ts: String(data?.ts ?? new Date().toISOString()) };
+    case 'console': {
+      const fallbackTs = String(data?.ts ?? new Date().toISOString());
+      const raw: any[] = Array.isArray(data?.lines) ? data.lines : data?.line != null ? [{ line: data.line, ts: fallbackTs }] : [];
+      const lines = raw
+        .map((l) => ({ line: String(l?.line ?? ''), ts: String(l?.ts ?? fallbackTs) }))
+        .filter((l) => l.line.length > 0);
+      return { type: 'console', lines };
+    }
     case 'chat':
       return {
         type: 'chat',

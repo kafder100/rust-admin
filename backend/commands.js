@@ -35,7 +35,7 @@ export const ALLOWED_COMMANDS = new Set([
   'weather.rain', 'weather.fog', 'weather.clouds', 'weather.wind', 'weather.thunder',
   'server.pve', 'server.radiation', 'server.stability',
   'server.hostname', 'server.description', 'server.maxplayers', 'server.saveinterval', 'server.tickrate',
-  'decay.scale', 'decay.upkeep', 'hackablelockedcrate.requiredhackseconds',
+  'decay.scale', 'decay.upkeep', 'decay.upkeep_period_minutes', 'hackablelockedcrate.requiredhackseconds',
   // Oxide / uMod.
   'oxide.version', 'oxide.plugins', 'oxide.reload', 'oxide.load', 'oxide.unload',
   'oxide.grant', 'oxide.revoke', 'oxide.show', 'oxide.group', 'oxide.usergroup',

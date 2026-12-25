@@ -200,6 +200,15 @@ function fail(message) {
   process.exit(1);
 }
 
+/**
+ * Detect the classic "UTF-8 read as Windows-1251 and saved again" corruption
+ * (e.g. "РїР°РЅРµР»СЊ" instead of "панель"). Non-ASCII manifests are easy to
+ * mangle with the wrong editor encoding, and the panel would show garbage.
+ */
+function looksLikeMojibake(text) {
+  return /вЂ|Р[°µёѕЅСђ]|С[‚Ѓ€ЊЏЋ]|Ð[\u0080-\u00BF]|Ñ[\u0080-\u00BF]/.test(String(text ?? ''));
+}
+
 const manifest = JSON.parse(readFileSync(abs('plugin.json'), 'utf8'));
 const name = String(manifest.name || '');
 const version = String(manifest.version || '');
@@ -207,6 +216,14 @@ if (!/^[a-z0-9][a-z0-9-_]*$/.test(name)) fail(`invalid plugin name in plugin.jso
 if (!/^\d+\.\d+\.\d+$/.test(version)) fail(`invalid version in plugin.json: ${version}`);
 for (const field of ['displayName', 'description', 'author', 'catalystVersion']) {
   if (!manifest[field]) fail(`plugin.json: missing field '${field}'`);
+}
+if (
+  looksLikeMojibake(manifest.displayName) ||
+  looksLikeMojibake(manifest.description) ||
+  looksLikeMojibake(JSON.stringify(manifest.config ?? {})) ||
+  looksLikeMojibake(JSON.stringify(manifest.events ?? {}))
+) {
+  fail('plugin.json contains Windows-1251 mojibake — re-save plugin.json as UTF-8 (without BOM)');
 }
 for (const [kind, entry] of [['backend', manifest.backend?.entry], ['frontend', manifest.frontend?.entry]]) {
   if (entry && !existsSync(abs(entry))) fail(`${kind}.entry not found: ${entry}`);

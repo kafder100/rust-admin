@@ -21,6 +21,7 @@ export function PlayersPanel({
   liveError,
   onRefresh,
   onChanged,
+  now,
 }: {
   serverId: string;
   players: RustPlayer[];
@@ -29,6 +30,8 @@ export function PlayersPanel({
   liveError: string | null;
   onRefresh: () => Promise<void> | void;
   onChanged: () => void;
+  /** Текущее время (обновляется родителем), чтобы «В игре» тикало без нового запроса. */
+  now?: number;
 }) {
   const [query, setQuery] = useState('');
   const [reason, setReason] = useState('');
@@ -36,6 +39,11 @@ export function PlayersPanel({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const nowMs = now ?? Date.now();
+  // Секунды, прошедшие с момента получения снимка playerlist: прибавляем их к
+  // ConnectedSeconds каждого игрока, чтобы время в игре шло в формате ЧЧ:ММ:СС.
+  const parsedAt = playersAt ? Date.parse(playersAt) : NaN;
+  const elapsedSeconds = Number.isFinite(parsedAt) ? Math.max(0, Math.floor((nowMs - parsedAt) / 1000)) : 0;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -104,7 +112,9 @@ export function PlayersPanel({
             <Users className="h-4 w-4" /> Игроки онлайн ({filtered.length}
             {filtered.length !== players.length ? ` из ${players.length}` : ''})
             {playersAt ? (
-              <span className="font-normal text-xs text-muted-foreground">· обновлено {timeAgo(playersAt)}</span>
+              <span className="font-normal text-xs text-muted-foreground">
+                · обновлено {timeAgo(playersAt, nowMs)}
+              </span>
             ) : null}
           </span>
         </CardTitle>
@@ -166,8 +176,11 @@ export function PlayersPanel({
                     <td className="px-3 py-2 hidden md:table-cell font-mono text-xs">
                       {p.health > 0 ? Math.round(p.health) : '—'}
                     </td>
-                    <td className="px-3 py-2 hidden lg:table-cell text-xs text-muted-foreground">
-                      {formatDuration(p.connectedSeconds)}
+                    <td
+                      className="px-3 py-2 hidden lg:table-cell font-mono text-xs tabular-nums text-muted-foreground"
+                      title="Время игрока на сервере: часы:минуты:секунды"
+                    >
+                      {formatDuration(p.connectedSeconds + elapsedSeconds)}
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap justify-end gap-1.5">

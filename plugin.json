@@ -1,8 +1,8 @@
 {
   "name": "rust-admin",
-  "version": "1.0.2",
-  "displayName": "Rust Admin вЂ” РїР°РЅРµР»СЊ Р°РґРјРёРЅРёСЃС‚СЂРёСЂРѕРІР°РЅРёСЏ Rust-СЃРµСЂРІРµСЂРѕРІ",
-  "description": "РђРґРјРёРЅРёСЃС‚СЂРёСЂРѕРІР°РЅРёРµ Rust-СЃРµСЂРІРµСЂРѕРІ С‡РµСЂРµР· WebRCON: Р¶РёРІР°СЏ РєРѕРЅСЃРѕР»СЊ Рё С‡Р°С‚, РёРіСЂРѕРєРё (РєРёРє, Р±Р°РЅ, РјСѓС‚), СЃРѕС…СЂР°РЅРµРЅРёРµ Рё РїРµСЂРµР·Р°РїСѓСЃРє, РІСЂРµРјСЏ Рё РїРѕРіРѕРґР°, РјРЅРѕР¶РёС‚РµР»Рё, РїР»Р°РіРёРЅС‹ Рё РїСЂР°РІР° Oxide/uMod, Р¶СѓСЂРЅР°Р» РґРµР№СЃС‚РІРёР№ Рё Р·Р°РґР°С‡Рё РїРѕ СЂР°СЃРїРёСЃР°РЅРёСЋ.",
+  "version": "1.0.3",
+  "displayName": "Rust Admin — панель администрирования Rust-серверов",
+  "description": "Администрирование Rust-серверов через WebRCON: живая консоль и чат, игроки (кик, бан, мут), сохранение и перезапуск, время и погода, множители, плагины и права Oxide/uMod, журнал действий и задачи по расписанию.",
   "author": "Rust Admin",
   "catalystVersion": ">=1.0.0",
   "permissions": [
@@ -22,47 +22,52 @@
     "rconTimeoutMs": {
       "type": "number",
       "default": 10000,
-      "description": "РўР°Р№РјР°СѓС‚ РѕС‚РІРµС‚Р° WebRCON РІ РјРёР»Р»РёСЃРµРєСѓРЅРґР°С… (1000вЂ“60000)"
+      "description": "Таймаут ответа WebRCON в миллисекундах (1000–60000)"
     },
     "consoleBufferLines": {
       "type": "number",
       "default": 400,
-      "description": "РЎРєРѕР»СЊРєРѕ СЃС‚СЂРѕРє Р¶РёРІРѕР№ РєРѕРЅСЃРѕР»Рё С…СЂР°РЅРёС‚СЊ РІ РїР°РјСЏС‚Рё РЅР° РѕРґРёРЅ СЃРµСЂРІРµСЂ (50вЂ“5000)"
+      "description": "Сколько строк живой консоли хранить в памяти на один сервер (50–5000)"
     },
     "chatBufferMessages": {
       "type": "number",
       "default": 200,
-      "description": "РЎРєРѕР»СЊРєРѕ СЃРѕРѕР±С‰РµРЅРёР№ С‡Р°С‚Р° С…СЂР°РЅРёС‚СЊ РІ РїР°РјСЏС‚Рё РЅР° РѕРґРёРЅ СЃРµСЂРІРµСЂ (20вЂ“2000)"
+      "description": "Сколько сообщений чата хранить в памяти на один сервер (20–2000)"
+    },
+    "idleDisconnectSeconds": {
+      "type": "number",
+      "default": 180,
+      "description": "Через сколько секунд без обращений к вкладке закрывать фоновое WebRCON-соединение (0 — никогда; иначе не менее 60)"
     }
   },
   "events": {
     "rust-admin:changed": {
       "payload": { "serverId": "string", "kinds": "string[]" },
-      "description": "Р”Р°РЅРЅС‹Рµ РІРєР»Р°РґРєРё Rust Admin РёР·РјРµРЅРёР»РёСЃСЊ (РёРіСЂРѕРєРё, Р±Р°РЅС‹, Р¶СѓСЂРЅР°Р», РЅР°СЃС‚СЂРѕР№РєРё, Oxide) вЂ” РІРєР»Р°РґРєРё РїРµСЂРµР·Р°РїСЂР°С€РёРІР°СЋС‚ РґР°РЅРЅС‹Рµ Р±РµР· СЂСѓС‡РЅРѕРіРѕ РѕР±РЅРѕРІР»РµРЅРёСЏ"
+      "description": "Данные вкладки Rust Admin изменились (игроки, баны, журнал, настройки, Oxide) — вкладки перезапрашивают данные без ручного обновления"
     },
     "rust-admin:command-sent": {
       "payload": { "serverId": "string", "command": "string" },
-      "description": "РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ РѕС‚РїСЂР°РІРёР» РїСЂРѕРІРµСЂРµРЅРЅСѓСЋ РєРѕРЅСЃРѕР»СЊРЅСѓСЋ РєРѕРјР°РЅРґСѓ С‡РµСЂРµР· РІРєР»Р°РґРєСѓ Rust Admin"
+      "description": "Администратор отправил проверенную консольную команду через вкладку Rust Admin"
     },
     "rust-admin:player-kicked": {
       "payload": { "serverId": "string", "steamId": "string" },
-      "description": "РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ РєРёРєРЅСѓР» РёРіСЂРѕРєР° С‡РµСЂРµР· РІРєР»Р°РґРєСѓ Rust Admin"
+      "description": "Администратор кикнул игрока через вкладку Rust Admin"
     },
     "rust-admin:player-banned": {
       "payload": { "serverId": "string", "steamId": "string", "days": "number|null" },
-      "description": "РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ Р·Р°Р±Р°РЅРёР» РёРіСЂРѕРєР° (days = null вЂ” Р±РµСЃСЃСЂРѕС‡РЅРѕ) С‡РµСЂРµР· РІРєР»Р°РґРєСѓ Rust Admin"
+      "description": "Администратор забанил игрока (days = null — бессрочно) через вкладку Rust Admin"
     },
     "rust-admin:player-unbanned": {
       "payload": { "serverId": "string", "steamId": "string" },
-      "description": "РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ СЂР°Р·Р±Р°РЅРёР» РёРіСЂРѕРєР° С‡РµСЂРµР· РІРєР»Р°РґРєСѓ Rust Admin"
+      "description": "Администратор разбанил игрока через вкладку Rust Admin"
     },
     "rust-admin:player-muted": {
       "payload": { "serverId": "string", "steamId": "string", "muted": "boolean" },
-      "description": "РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ РІС‹РґР°Р» РёР»Рё СЃРЅСЏР» РјСѓС‚ С‡Р°С‚Р° РёРіСЂРѕРєСѓ С‡РµСЂРµР· РІРєР»Р°РґРєСѓ Rust Admin"
+      "description": "Администратор выдал или снял мут чата игроку через вкладку Rust Admin"
     },
     "rust-admin:server-action": {
       "payload": { "serverId": "string", "action": "string" },
-      "description": "РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ РІС‹РїРѕР»РЅРёР» РґРµР№СЃС‚РІРёРµ СЃ СЃРµСЂРІРµСЂРѕРј: save, writecfg, restart, time, weather, cvar РёР»Рё РґРµР№СЃС‚РІРёРµ Oxide"
+      "description": "Администратор выполнил действие с сервером: save, writecfg, restart, time, weather, cvar или действие Oxide"
     }
   },
   "dependencies": {}

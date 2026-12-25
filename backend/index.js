@@ -42,6 +42,7 @@ import {
 import { parseOxidePluginsResponse, parseOxideShow, parseOxideVersion, parsePlayerList, parseServerInfo, parseBanList, isNotFound } from './parsers.js';
 import { resolveRconTarget, sourceLabel } from './detect.js';
 import { createRconManager, probeRcon } from './rcon.js';
+import { createIdleTracker } from './idle.js';
 import {
   MAX_AUDIT_PER_SERVER,
   actionsToCsv,
@@ -56,13 +57,23 @@ const MAX_TASKS_PER_SERVER = 50;
 const MAX_OUTPUT_CHARS = 60_000;
 const JSON_COMMANDS = new Set(['serverinfo', 'playerlist']);
 const MAX_ACTION_HISTORY = 1000;
+// Live console lines are collected per server and flushed to the panel
+// WebSocket in batches: one broadcast per 300 ms instead of one per line.
+const CONSOLE_BATCH_MS = 300;
+const CONSOLE_BATCH_MAX = 200;
+// Minimum effective idle timeout when auto-disconnect is enabled: the
+// frontend polls every 15 s, so anything below a minute would flap.
+const MIN_IDLE_SECONDS = 60;
 
 // Module-level state (one plugin instance per process).
 let liveCtx = null;
 let manager = null;
+let idleTracker = null;
 let active = false;
 const cfgCache = new Map();
 const runningTaskIds = new Set();
+/** serverId -> { lines: Array<{ts,line}>, timer: Timeout|null } */
+const consoleBatches = new Map();
 
 function getUserId(ctx, request) {
   try {
@@ -120,6 +131,65 @@ function configNumber(ctx, key, fallback, min, max) {
   }
 }
 
+/** Idle timeout in ms; 0 disables automatic disconnect. */
+function idleTimeoutMs(ctx = liveCtx) {
+  const sec = configNumber(ctx, 'idleDisconnectSeconds', 180, 0, 86400);
+  return sec > 0 ? Math.max(MIN_IDLE_SECONDS, sec) * 1000 : 0;
+}
+
+/** Queue a live console line; it is broadcast in batches (see CONSOLE_BATCH_MS). */
+function queueConsoleLine(ctx, serverId, ts, line) {
+  let batch = consoleBatches.get(serverId);
+  if (!batch) {
+    batch = { lines: [], timer: null };
+    consoleBatches.set(serverId, batch);
+  }
+  batch.lines.push({ ts, line });
+  if (batch.lines.length >= CONSOLE_BATCH_MAX) {
+    flushConsoleBatch(ctx, serverId);
+    return;
+  }
+  if (!batch.timer) {
+    batch.timer = setTimeout(() => flushConsoleBatch(ctx, serverId), CONSOLE_BATCH_MS);
+    if (typeof batch.timer.unref === 'function') batch.timer.unref();
+  }
+}
+
+/** Send all queued console lines of a server as one WebSocket broadcast. */
+function flushConsoleBatch(ctx, serverId) {
+  const batch = consoleBatches.get(serverId);
+  if (!batch) return;
+  if (batch.timer) {
+    clearTimeout(batch.timer);
+    batch.timer = null;
+  }
+  const lines = batch.lines;
+  consoleBatches.delete(serverId);
+  if (lines.length === 0) return;
+  broadcast(ctx ?? liveCtx, 'console', { serverId, lines, ts: new Date().toISOString() });
+}
+
+/** Flush (or drop) every pending console batch (plugin disable/unload). */
+function flushAllConsoleBatches(ctx, { drop = false } = {}) {
+  for (const serverId of [...consoleBatches.keys()]) {
+    const batch = consoleBatches.get(serverId);
+    if (!batch) continue;
+    if (batch.timer) clearTimeout(batch.timer);
+    if (drop) consoleBatches.delete(serverId);
+    else flushConsoleBatch(ctx ?? liveCtx, serverId);
+  }
+  if (drop) consoleBatches.clear();
+}
+
+/** Record that somebody is using the tab for this server (keeps the live socket alive). */
+function noteActivity(serverId) {
+  try {
+    idleTracker?.touch(serverId);
+  } catch {
+    /* never break a request because of the tracker */
+  }
+}
+
 function ensureManager() {
   if (!manager) {
     manager = createRconManager({
@@ -127,12 +197,32 @@ function ensureManager() {
       maxConsoleLines: configNumber(liveCtx, 'consoleBufferLines', 400, 50, 5000),
       maxChatMessages: configNumber(liveCtx, 'chatBufferMessages', 200, 20, 2000),
       onEvent: (ev) => {
+        const ctx = liveCtx;
         if (ev.type === 'line') {
-          broadcast(liveCtx, 'console', { serverId: ev.serverId, line: ev.line, ts: ev.ts });
+          // Batched: a busy server can print hundreds of lines per second.
+          queueConsoleLine(ctx, ev.serverId, ev.ts, ev.line);
         } else if (ev.type === 'chat') {
-          broadcast(liveCtx, 'chat', { serverId: ev.serverId, chat: ev.chat });
+          // Flush pending console lines first so console and chat stay ordered.
+          flushConsoleBatch(ctx, ev.serverId);
+          broadcast(ctx, 'chat', { serverId: ev.serverId, chat: ev.chat });
         } else if (ev.type === 'status') {
-          broadcast(liveCtx, 'connection', { serverId: ev.serverId, connection: ev.state });
+          broadcast(ctx, 'connection', { serverId: ev.serverId, connection: ev.state });
+        }
+      },
+    });
+  }
+  if (!idleTracker) {
+    // Idle auto-disconnect: close sockets nobody has asked about for a while.
+    // The next request for the server (opening the tab, polling) reopens them.
+    idleTracker = createIdleTracker({
+      getActiveIds: () => (manager ? manager.activeServerIds() : []),
+      timeoutMs: () => idleTimeoutMs(liveCtx),
+      onIdle: (serverId) => {
+        try {
+          manager?.disconnect(serverId, { forget: false });
+          liveCtx?.logger?.debug?.({ serverId }, 'Rust Admin: WebRCON disconnected after inactivity');
+        } catch (err) {
+          liveCtx?.logger?.debug?.({ err: err?.message, serverId }, 'Rust Admin idle disconnect failed');
         }
       },
     });
@@ -187,6 +277,8 @@ async function loadServer(ctx, serverId) {
   });
   if (!server) throw bad('сервер не найден', 404);
   if (server.suspendedAt) throw bad('сервер приостановлен', 403);
+  // Any request for a server counts as tab activity: keeps the live socket alive.
+  noteActivity(server.id);
   return server;
 }
 
@@ -580,6 +672,7 @@ const plugin = {
     liveCtx = ctx;
     cfgCache.clear();
     ensureManager();
+    idleTracker?.start();
     ctx.logger.info('Rust Admin plugin loaded');
     const mgr = manager;
 
@@ -1883,6 +1976,7 @@ const plugin = {
     active = true;
     liveCtx = ctx;
     ensureManager();
+    idleTracker?.start();
     await refreshSchedules(ctx);
     ctx.logger.info('Rust Admin plugin enabled');
   },
@@ -1890,6 +1984,8 @@ const plugin = {
   async onDisable(ctx) {
     active = false;
     try {
+      flushAllConsoleBatches(liveCtx, { drop: true });
+      idleTracker?.stop();
       manager?.disconnectAll();
     } catch (err) {
       ctx.logger.debug({ err: err?.message }, 'Rust Admin disconnectAll failed on disable');
@@ -1900,6 +1996,9 @@ const plugin = {
   async onUnload(ctx) {
     active = false;
     try {
+      flushAllConsoleBatches(liveCtx, { drop: true });
+      idleTracker?.stop();
+      idleTracker = null;
       manager?.disconnectAll({ clearHistory: true });
     } catch (err) {
       ctx.logger.debug({ err: err?.message }, 'Rust Admin disconnectAll failed on unload');

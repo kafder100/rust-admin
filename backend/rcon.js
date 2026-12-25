@@ -568,6 +568,15 @@ export function createRconManager({
     return stateOf(conns.get(serverId));
   }
 
+  /** Server ids that currently hold (or are trying to hold) a socket. */
+  function activeServerIds() {
+    const ids = [];
+    for (const [serverId, conn] of conns) {
+      if (conn.ws || conn.connected || conn.connecting || conn.wanted || conn.reconnectTimer) ids.push(serverId);
+    }
+    return ids;
+  }
+
   function getHistory(serverId) {
     const h = histories.get(serverId);
     return {
@@ -584,5 +593,6 @@ export function createRconManager({
     command,
     getState,
     getHistory,
+    activeServerIds,
   };
 }

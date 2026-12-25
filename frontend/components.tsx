@@ -260,7 +260,9 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
         if (serverIdRef.current !== serverId) return;
         switch (ev.type) {
           case 'console':
-            appendConsole([{ line: ev.line, kind: 'out', ts: ev.ts }]);
+            if (ev.lines.length > 0) {
+              appendConsole(ev.lines.map((l) => ({ line: l.line, kind: 'out' as const, ts: l.ts })));
+            }
             break;
           case 'chat':
             setChat((prev) => {
@@ -330,9 +332,10 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
     void loadPlayers(false);
   }, [connection.connected, loadSnapshot, loadPlayers]);
 
-  // Периодическое обновление сводки и игроков, пока вкладка открыта.
-  // Работает и без WebSocket: если соединение RCON ещё не установлено,
-  // уточняет его состояние через /transport (без обращения к самому RCON).
+  // Периодическое обновление сводки и игроков, пока вкладка открыта и видима.
+  // Каждый такой запрос — это «активность» для бэкенда: он держит WebRCON-соединение,
+  // пока вкладка открыта, и закрывает его после idleDisconnectSeconds без обращений.
+  // Когда вкладка снова открывается/становится видимой, соединение поднимается заново.
   useEffect(() => {
     if (!info?.settings.enabled) return;
     let cancelled = false;
@@ -340,11 +343,14 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
       if (cancelled) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (!connectionRef.current.connected) {
+        // Соединение было закрыто по простою (или оборвалось) — переподключаемся.
         try {
-          const tr = await api.fetchTransport(serverId);
+          const res = await api.connectRcon(serverId);
           if (cancelled) return;
-          setTransport(tr);
-          setConnection(tr.connection);
+          if (res.transport) setTransport(res.transport);
+          setConnection(res.connection);
+          if (!res.available && res.reason) setLiveError(res.reason);
+          if (res.available) setLiveError(null);
         } catch {
           /* следующий тик повторит */
         }
@@ -354,15 +360,20 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
       void loadPlayers(true);
     };
     const id = setInterval(() => void tick(), 15_000);
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') void tick();
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       clearInterval(id);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
     };
   }, [serverId, info?.settings.enabled, loadSnapshot, loadPlayers]);
 
-  // Обновление относительного времени («обновлено 5 с назад»).
+  // Обновление относительного времени и времени игроков в игре (ЧЧ:ММ:СС).
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 20_000);
+    const id = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(id);
   }, []);
 
@@ -649,6 +660,7 @@ export function RustAdminTab({ serverId }: { serverId: string; [key: string]: un
             liveError={liveError}
             onRefresh={refreshPlayersManual}
             onChanged={bumpChanged}
+            now={now}
           />
         </div>
       ) : tab === 'chat' ? (

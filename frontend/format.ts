@@ -63,14 +63,15 @@ export function formatUptime(seconds: number): string {
   return `${s} с`;
 }
 
-/** Длительность подключения игрока: «12 мин», «3 ч 05 мин». */
+/** Время игрока на сервере в формате ЧЧ:ММ:СС (часы:минуты:секунды), например 03:05:32. */
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '—';
   const s = Math.floor(seconds);
-  if (s < 60) return `${s} с`;
-  if (s < 3600) return `${Math.floor(s / 60)} мин`;
-  if (s < 86400) return `${Math.floor(s / 3600)} ч ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} мин`;
-  return `${Math.floor(s / 86400)} дн ${Math.floor((s % 86400) / 3600)} ч`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
 }
 
 export function formatNumber(n: number): string {
