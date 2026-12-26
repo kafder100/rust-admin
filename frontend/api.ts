@@ -103,6 +103,27 @@ export interface RustPlayer {
   health: number;
 }
 
+/** Страна игрока по IP (ipwho.is): код ISO, название по-русски, флаг. */
+export interface RustPlayerGeo {
+  countryCode: string;
+  country: string;
+  /** Флаг-эмодзи (на Windows браузеры могут показывать его как буквы — используем flagUrl). */
+  flag: string;
+  /** SVG-флаг: https://cdn.ipwhois.io/flags/<cc>.svg */
+  flagUrl: string | null;
+}
+
+export interface RustPlayerEnrichment {
+  geo: RustPlayerGeo | null;
+}
+
+export interface RustPlayersEnrichment {
+  players: Record<string, RustPlayerEnrichment>;
+  pending: number;
+  error: string | null;
+  checkedAt: string;
+}
+
 export interface RustChatMessage {
   channel: number;
   message: string;
@@ -342,6 +363,20 @@ export async function fetchServerInfo(serverId: string): Promise<RustServerInfoR
 export async function fetchPlayers(serverId: string): Promise<RustPlayer[]> {
   const res = await unwrap<any>(api.get(`${sid(serverId)}/players`));
   return Array.isArray(res.players) ? res.players : [];
+}
+
+/** Страна игроков по IP (ipwho.is на бэкенде, кэш 7 дней). */
+export async function fetchPlayersEnrichment(
+  serverId: string,
+  players: Array<{ steamId: string; address: string }>,
+): Promise<RustPlayersEnrichment> {
+  const res = await unwrap<any>(api.post(`${sid(serverId)}/players/enrichment`, { players }));
+  return {
+    players: res && typeof res.players === 'object' && res.players ? res.players : {},
+    pending: Math.max(0, Number(res?.pending) || 0),
+    error: res?.error ?? null,
+    checkedAt: String(res?.checkedAt ?? new Date().toISOString()),
+  };
 }
 
 export interface RustRefreshResult {

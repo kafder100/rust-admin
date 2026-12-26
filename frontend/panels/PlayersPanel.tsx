@@ -1,7 +1,7 @@
 /**
  * Rust Admin — игроки онлайн: кик, бан (бессрочный и временный), мут.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Users } from 'lucide-react';
 import * as api from '../api';
 import type { RustPlayer } from '../api';
@@ -39,6 +39,8 @@ export function PlayersPanel({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [enrichment, setEnrichment] = useState<Record<string, api.RustPlayerEnrichment>>({});
+  const [geoBusy, setGeoBusy] = useState(false);
   const nowMs = now ?? Date.now();
   // Секунды, прошедшие с момента получения снимка playerlist: прибавляем их к
   // ConnectedSeconds каждого игрока, чтобы время в игре шло в формате ЧЧ:ММ:СС.
@@ -52,6 +54,39 @@ export function PlayersPanel({
       (p) => p.name.toLowerCase().includes(q) || p.steamId.toLowerCase().includes(q) || p.address.toLowerCase().includes(q),
     );
   }, [players, query]);
+
+  // Страна игрока по IP: спрашиваем бэкенд после загрузки списка игроков.
+  // Если в ответе остались необработанные IP (pending > 0) — дочитываем.
+  const playersKey = useMemo(() => players.map((p) => `${p.steamId}:${p.address}`).join('|'), [players]);
+  useEffect(() => {
+    let cancelled = false;
+    if (players.length === 0) {
+      setEnrichment({});
+      setGeoBusy(false);
+      return;
+    }
+    const payload = players.map((p) => ({ steamId: p.steamId, address: p.address }));
+    setGeoBusy(true);
+    (async () => {
+      for (let round = 0; round < 8 && !cancelled; round += 1) {
+        try {
+          const res = await api.fetchPlayersEnrichment(serverId, payload);
+          if (cancelled) return;
+          setEnrichment((prev) => ({ ...prev, ...res.players }));
+          if (res.pending <= 0) break;
+        } catch {
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      if (!cancelled) setGeoBusy(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // playersKey/playersAt покрывают изменения списка игроков и его обновления.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverId, playersKey, playersAt]);
 
   const run = async (key: string, fn: () => Promise<api.RustSendResult>) => {
     setBusyKey(key);
@@ -155,6 +190,7 @@ export function PlayersPanel({
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="px-3 py-2">Игрок</th>
+                <th className="px-3 py-2">Страна</th>
                 <th className="px-3 py-2">SteamID</th>
                 <th className="px-3 py-2 hidden md:table-cell">Пинг</th>
                 <th className="px-3 py-2 hidden md:table-cell">Здоровье</th>
@@ -164,6 +200,8 @@ export function PlayersPanel({
             <tbody>
               {filtered.map((p) => {
                 const key = p.steamId;
+                const info = enrichment[p.steamId];
+                const geo = info?.geo ?? null;
                 return (
                   <tr key={key} className="border-t border-border align-top">
                     <td className="px-3 py-2">
@@ -176,6 +214,40 @@ export function PlayersPanel({
                       >
                         В игре: {formatDuration(p.connectedSeconds + elapsedSeconds)}
                       </div>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap" data-player-country={p.steamId}>
+                      {geo ? (
+                        <span
+                          className="inline-flex max-w-[11rem] items-center gap-1.5"
+                          title={`${geo.country} (${geo.countryCode})`}
+                          data-country-code={geo.countryCode}
+                        >
+                          {geo.flagUrl ? (
+                            <img
+                              src={geo.flagUrl}
+                              alt={geo.countryCode}
+                              width={18}
+                              height={13}
+                              loading="lazy"
+                              className="h-[13px] w-[18px] shrink-0 rounded-sm object-cover"
+                            />
+                          ) : (
+                            <span aria-hidden="true">{geo.flag || geo.countryCode}</span>
+                          )}
+                          <span className="truncate">{geo.country}</span>
+                        </span>
+                      ) : (
+                        <span
+                          className="text-muted-foreground"
+                          title={
+                            !info
+                              ? 'Определяется…'
+                              : 'Страна не определена (локальный IP или нет данных)'
+                          }
+                        >
+                          {!info && geoBusy ? '…' : '—'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">{p.steamId}</td>
                     <td className="px-3 py-2 hidden md:table-cell font-mono text-xs">{p.ping} мс</td>

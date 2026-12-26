@@ -9,11 +9,11 @@
 самодостаточный бандл `frontend/frontend.mjs` (React и иконки встроены), все изменения фиксируются в журнале аудита.
 
 - Имя пакета: `rust-admin`
-- Версия: `1.3.0`
+- Версия: `1.4.0`
 - Лицензия: MIT (см. `LICENSE`)
 - Репозиторий: <https://github.com/kafder100/rust-admin>
 - Индекс маркетплейса: `https://raw.githubusercontent.com/kafder100/rust-admin/main/index.json`
-- Пакет: `dist/plugins/rust-admin-1.3.0.catpkg.zip` в репозитории и в GitHub Releases
+- Пакет: `dist/plugins/rust-admin-1.4.0.catpkg.zip` в репозитории и в GitHub Releases
 
 ---
 
@@ -47,7 +47,7 @@
 | Раздел | Что умеет |
 | --- | --- |
 | **Консоль** | Живой вывод сервера в реальном времени, ввод проверенных «сырых» команд с возвратом ответа прямо в консоль, подсказки с примечаниями по **всем 48 разрешённым командам** и автодополнение по `Tab` (команды, фиксированные варианты аргументов, шаблоны вида `<SteamID64>`), быстрые команды (`serverinfo`, `playerlist`, `banlistex`, `server.save`, `server.writecfg`, `oxide.version`, `oxide.plugins`, `oxide.reload *`), авто- и ручная прокрутка, очистка экрана. |
-| **Игроки** | Список онлайн-игроков из `playerlist` (имя, SteamID, IP, пинг, здоровье, время в игре в формате `ЧЧ:ММ:СС`), фильтр, обновление по кнопке, **кик**, **бан навсегда** и **временный бан** (срок в днях), **мут / размут**. |
+| **Игроки** | Список онлайн-игроков из `playerlist` (имя, **страна по IP — флаг и название по-русски**, SteamID, IP, пинг, здоровье, время в игре в формате `ЧЧ:ММ:СС`), фильтр, обновление по кнопке, **кик**, **бан навсегда** и **временный бан** (срок в днях), **мут / размут**. |
 | **Чат** | Живой игровой чат (общий и командный каналы) из кадров WebRCON, фильтр по нику/SteamID/тексту, отправка сообщения всем игрокам (`say "…"`). |
 | **Сервер** | Сводка (`serverinfo`: игроки/максимум, FPS, сущности, аптайм, память, карта), сохранение мира (`server.save`), запись конфига (`server.writecfg`), перезапуск с задержкой (`restart N`), время сервера (`env.time`) и плавное течение времени (`env.progresstime`), погода (`weather.rain`, `weather.fog`, `weather.clouds`, `weather.wind`, `weather.thunder`), проверенные параметры (`cvar`) — PvE, радиация, устойчивость, гниение, upkeep, интервал сохранения, тикрейт, взлом ящиков, максимум игроков, название и описание. |
 | **Oxide/uMod** | Список плагинов (`oxide.plugins`), перезагрузка одного или всех (`oxide.reload`), загрузка (`oxide.load`), выгрузка (`oxide.unload`); группы и зарегистрированные права (`oxide.show groups` / `oxide.show perms`); выдача и отзыв прав (`oxide.grant` / `oxide.revoke`), создание и удаление групп (`oxide.group add` / `oxide.group remove`), добавление и удаление игрока в группе (`oxide.usergroup add` / `oxide.usergroup remove`). Также — сверка с каталогом **oxidemod.com** через официальный Oxide API: для найденных по названию и автору плагинов показываются ссылка на страницу и доступность обновления. База найденных плагинов **общая для всех серверов**: в API запрашиваются только плагины, которых в ней нет или которые проверялись больше 24 часов назад (плюс общая кнопка «Проверить обновления»). Список плагинов — с поиском и фильтрами «Все / Запущенные / Отключённые / Обновление», карточки с цветной обводкой (жёлтая — есть обновление, зелёная — установлена последняя версия, красная — плагин не запустился из-за ошибки, отключённые — нейтральные) и прогрессом проверки «проверено X/Y плагинов». На серверах без Oxide/uMod раздел честно сообщает о недоступности функций. |
@@ -84,6 +84,7 @@ rust-admin/
 │   ├── rcon.js              # WebRCON-транспорт: менеджер соединений и probeRcon
 │   ├── idle.js              # трекер простоя: закрывает WebRCON-сокет, когда вкладку никто не открывает
 │   ├── oxidemod.js          # официальный Oxide API: поиск по каталогу, сверка названия и автора, сравнение версий
+│   ├── geo.js               # страна игрока по IP через ipwho.is (определение IP, фильтр приватных диапазонов, клиент)
 │   ├── detect.js            # автоопределение RCON (команда запуска, env, server.cfg)
 │   ├── parsers.js           # разбор ответов serverinfo/playerlist/banlistex/oxide.*
 │   ├── commands.js          # проверка и сборка команд, нормализация ввода
@@ -130,8 +131,8 @@ rust-admin/
 
 - **URL индекса:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/index.json`
 - **Страница проекта:** <https://github.com/kafder100/rust-admin>
-- **Пакет:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.3.0.catpkg.zip`
-  (SHA-256 закреплён в `index.json`; файл также приложен к GitHub Release `v1.3.0`)
+- **Пакет:** `https://raw.githubusercontent.com/kafder100/rust-admin/main/dist/plugins/rust-admin-1.4.0.catpkg.zip`
+  (SHA-256 закреплён в `index.json`; файл также приложен к GitHub Release `v1.4.0`)
 
 ### Способ 1. Добавить источник в самой панели (рекомендуется)
 
@@ -142,8 +143,8 @@ rust-admin/
    - **New marketplace label** («Новый лейбл торговой площадки»): `Rust Admin` (необязательно)
    - нажмите **Add** («Добавить»).
 3. Панель сразу перечитает индексы (без перезапуска и правки окружения): в списке плагинов появится **Rust Admin**
-   с описанием и версией `1.3.0`, в колонке «Source» — `raw.githubusercontent.com`.
-4. Нажмите **Install** («Установить»). Панель скачает `dist/plugins/rust-admin-1.3.0.catpkg.zip` с GitHub, сверит
+   с описанием и версией `1.4.0`, в колонке «Source» — `raw.githubusercontent.com`.
+4. Нажмите **Install** («Установить»). Панель скачает `dist/plugins/rust-admin-1.4.0.catpkg.zip` с GitHub, сверит
    SHA-256 с индексом, распакует пакет и подключит плагин к реестру. Код остаётся неактивным, пока администратор не
    примет предупреждение о безопасности и не включит плагин.
 
@@ -172,7 +173,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 ### Способ 3. Ручная установка пакета
 
-Скачайте `rust-admin-1.3.0.catpkg.zip` из каталога `dist/plugins/` репозитория (или из GitHub Releases) и загрузите
+Скачайте `rust-admin-1.4.0.catpkg.zip` из каталога `dist/plugins/` репозитория (или из GitHub Releases) и загрузите
 его в панели как пакет плагина.
 
 ### Как обновляется индекс
@@ -191,7 +192,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 ## Установка и первое включение
 
-1. Установите плагин через встроенный маркетплейс (см. [Установка через маркетплейс Catalyst](#установка-через-маркетплейс-catalyst)) или загрузите пакет `rust-admin-1.3.0.catpkg.zip` вручную.
+1. Установите плагин через встроенный маркетплейс (см. [Установка через маркетплейс Catalyst](#установка-через-маркетплейс-catalyst)) или загрузите пакет `rust-admin-1.4.0.catpkg.zip` вручную.
 2. Включите плагин **Rust Admin** на уровне панели.
 3. Откройте страницу нужного Rust-сервера → вкладка **«Rust Admin»**.
 4. Вкладка работает по принципу **явного согласия**: пока Rust Admin не включён для сервера, плагин не отправляет
@@ -246,7 +247,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 Проверка на бэкенде (как в `cs16-admin`):
 
 - **Чтение** (информация о сервере, настройки, транспорт, история консоли, `serverinfo`, `players`, `bans`,
-  `oxide/plugins`, `oxide/permissions`, `oxide/updates` (и запуск проверки обновлений), журнал и CSV): достаточно любого из
+  `oxide/plugins`, `oxide/permissions`, `oxide/updates` (и запуск проверки обновлений), `players/enrichment`, журнал и CSV): достаточно любого из
   `console.read`, `console.write`, `server.read`, `server.write`, `admin.read`, `admin.write`.
 - **Изменения** (команды, чат, кик/бан/разбан/мут, действия сервера, Oxide, сохранение настроек, проверка RCON):
   требуется любое из `console.write`, `server.write`, `admin.write`.
@@ -285,7 +286,7 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 
 ### Игроки
 
-- Таблица из `playerlist`: имя, SteamID, адрес, пинг, здоровье, время в игре. Время в игре в формате `ЧЧ:ММ:СС`
+- Таблица из `playerlist`: имя, **страна**, SteamID, адрес, пинг, здоровье, время в игре. Время в игре в формате `ЧЧ:ММ:СС`
   (часы:минуты:секунды, например `01:05:32`) показывается **под именем игрока** строкой «В игре: …» и видно всегда,
   независимо от ширины экрана. Секунды идут без нового запроса: к `ConnectedSeconds` из снимка `playerlist`
   прибавляется время, прошедшее с момента его получения.
@@ -295,6 +296,16 @@ PLUGIN_MARKETPLACE_URLS=https://raw.githubusercontent.com/kafder100/rust-admin/m
 - **Мут / Размут** — `mute <SteamID>` / `unmute <SteamID>` (встроенное ограничение текстового чата Rust).
 - Поле «Причина» относится к кику и бану, поле «Срок бана» — только к кнопке бана.
 - Для читателей без права записи кнопка «Обновить список» просто перечитывает `playerlist`.
+- **Страна игрока (колонка «Страна»):** определяется по IP из `playerlist` через официальный публичный API
+  **ipwho.is** (<https://ipwho.is>, запрос `GET https://ipwho.is/<ip>?lang=ru&fields=success,message,country,country_code,flag`;
+  ключ не нужен, бесплатный лимит — 1000 запросов в сутки на IP клиента). Колонка показывает SVG-флаг (с CDN ipwho.is;
+  на Windows эмодзи-флаги в браузере не отображаются) и название страны по-русски; если IP локальный/приватный
+  (10.x, 192.168.x, 172.16–31.x, 127.x, 100.64–127.x, 169.254.x, IPv6 link-local/ULA и т. п.) или страна не определена —
+  выводится «—», причём такие IP **не отправляются** во внешний API. Результаты кэшируются в памяти и в коллекции
+  `rust_geoip`: успешные — на 7 дней (отрицательные — на сутки), поэтому повторные обновления списка игроков не тратят
+  лимит. При ответе 429 от ipwho.is геолокация временно отключается (пауза по `Retry-After`), список игроков продолжает
+  работать. Страну запрашивает `POST /servers/:id/players/enrichment` (панель отправляет туда SteamID и адреса текущих
+  игроков; если IP больше 25 за один запрос — остальные догружаются следующими вызовами).
 
 ### Чат
 
@@ -534,6 +545,7 @@ ctx.sendWebSocketMessage('*', { type: 'plugin:rust-admin:<event>', data: { serve
 | GET | `/servers/:id/console/history` | Буферы консоли и чата + состояние соединения. |
 | GET | `/servers/:id/serverinfo` | Сводка сервера + наличие Oxide/uMod (`oxide`, `oxideVersion`). |
 | GET | `/servers/:id/players` | Список игроков (`playerlist`). |
+| POST | `/servers/:id/players/enrichment` | Страна игроков по IP: `{ players: [{ steamId, address }] }` → `{ players: { [steamId]: { geo: { countryCode, country, flag, flagUrl } \| null } }, pending, error, checkedAt }`. |
 | POST | `/servers/:id/refresh-players` | Обновить список игроков; `{ silent: true }` — без записи в журнал и рассылки. |
 | GET | `/servers/:id/bans` | Активные баны (`banlistex`). |
 | POST | `/servers/:id/command` | Проверенная сырая команда → `{ sent, transport, output }`. |
@@ -568,7 +580,7 @@ ctx.sendWebSocketMessage('*', { type: 'plugin:rust-admin:<event>', data: { serve
 
 ## Коллекции данных
 
-Плагин создаёт и использует четыре коллекции (имена фиксированы, как в `cs16-admin`):
+Плагин создаёт и использует пять коллекций (имена фиксированы, как в `cs16-admin`):
 
 - **`rust_settings`** — настройки на сервер: `serverId`, `enabled`, `rconHost`, `rconPort`, `rconPassword` (только для
   записи, наружу не отдаётся), `updatedAt`.
@@ -581,6 +593,9 @@ ctx.sendWebSocketMessage('*', { type: 'plugin:rust-admin:<event>', data: { serve
   имя|нормализованный автор`), `found`, `checkedAt`, `cacheVersion`, `pluginName`, `pluginTitle`, `pluginAuthor`,
   `resourceId`, `slug`, `url`, `name`, `author`, `latestVersion`, `publishedAt`, `resourceUpdatedAt`, `updatedAt`.
   Одна запись на плагин; запись свежая 24 часа, после чего перепроверяется.
+- **`rust_geoip`** — **общий для всех серверов кэш стран по IP**: `ip`, `geo` (`countryCode`, `country`, `flag`,
+  `flagUrl` или `null`), `message` (причина, если страна не определена), `checkedAt`, `updatedAt`. Успешные записи
+  живут 7 дней, отрицательные — сутки.
 
 ---
 
@@ -734,6 +749,23 @@ npm run package
 ---
 
 ## Журнал изменений
+
+### 1.4.0
+
+- **Колонка «Страна» в списке игроков (флаг + страна по IP).** Для каждого онлайн-игрока показывается SVG-флаг и
+  название страны по-русски (например, «🇷🇺 Российская Федерация»). Страна определяется по IP из `playerlist` через
+  официальный публичный API **ipwho.is** (`GET https://ipwho.is/<ip>?lang=ru&fields=success,message,country,country_code,flag`,
+  без API-ключа, лимит 1000 запросов/сутки на IP клиента). Для локальных и приватных IP (10.x, 192.168.x, 172.16–31.x,
+  127.x, 100.64–127.x, 169.254.x, IPv6 link-local/ULA и т. п.) внешний запрос не делается — выводится «—».
+- **Кэш стран `rust_geoip`** (общий для всех серверов, успешные записи — 7 дней, отрицательные — сутки; плюс
+  in-memory кэш), запросы к ipwho.is — с ограничением параллельности (5) и таймаутом 4 с; при 429 геолокация делает
+  паузу по `Retry-After` и не ломает список игроков. Больше 25 новых IP за запрос догружаются следующими вызовами.
+- Новый маршрут `POST /servers/:id/players/enrichment` (права чтения): принимает текущих игроков
+  (`{ players: [{ steamId, address }] }`) и возвращает `{ players: { [steamId]: { geo } }, pending, error, checkedAt }`.
+  Панель запрашивает его после загрузки `playerlist` и автоматически дочитывает, пока `pending > 0`.
+- Новый модуль `backend/geo.js`: извлечение IP из адреса Rust (IPv4, IPv6 в скобках), фильтр приватных/служебных
+  диапазонов, эмодзи/SVG-флаг по коду ISO, разбор ответа ipwho.is и клиент с ограничением параллельности.
+- Новая коллекция `rust_geoip`. Размер бандла: ~447 КБ (~109 КБ gzip).
 
 ### 1.3.0
 

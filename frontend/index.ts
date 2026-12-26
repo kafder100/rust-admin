@@ -35,7 +35,7 @@ const rustAdminTab: FilteredTabConfig = {
 export default createFrontendPlugin({
   manifest: {
     name: 'rust-admin',
-    version: '1.3.0',
+    version: '1.4.0',
     displayName: 'Rust Admin — панель администрирования Rust-серверов',
     description:
       'Администрирование Rust-серверов через WebRCON: живая консоль и чат, игроки, баны, время и погода, множители, Oxide/uMod со ссылками и проверкой обновлений на oxidemod.com и журнал действий',

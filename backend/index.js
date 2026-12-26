@@ -42,6 +42,13 @@ import { resolveRconTarget, sourceLabel } from './detect.js';
 import { createRconManager, probeRcon } from './rcon.js';
 import { createIdleTracker } from './idle.js';
 import {
+  GEO_NULL_TTL_MS,
+  GEO_OK_TTL_MS,
+  createGeoClient,
+  extractIp,
+  isPublicIp,
+} from './geo.js';
+import {
   OXIDEMOD_CACHE_VERSION,
   OXIDEMOD_REFRESH_MS,
   buildUpdateEntry,
@@ -655,6 +662,81 @@ function cancelOxideJobs() {
   for (const job of oxideJobs.values()) job.cancelled = true;
   oxideJobs.clear();
   oxideScanAt.clear();
+}
+
+// ── Геолокация игроков (ipwho.is) ──────────────────────────────────────────
+// Страна определяется по IP из `playerlist` через публичный API ipwho.is
+// (без ключа, 1000 запросов/сутки на IP клиента). Результаты кэшируются в
+// памяти и в коллекции `rust_geoip`: успешные — на 7 дней, отрицательные — на
+// сутки. Локальные/служебные IP не отправляются во внешний API.
+
+const GEO_MAX_LOOKUPS_PER_REQUEST = 25;
+const GEO_MEM_LIMIT = 5000;
+/** ip → { geo: {countryCode,country,flag,flagUrl}|null, expiresAt } */
+const geoMem = new Map();
+let geoCooldownUntil = 0;
+
+function geoCacheFresh(doc, nowMs) {
+  if (!doc || typeof doc !== 'object') return false;
+  const t = doc.checkedAt ? Date.parse(doc.checkedAt) : NaN;
+  if (!Number.isFinite(t)) return false;
+  const ttl = doc.geo ? GEO_OK_TTL_MS : GEO_NULL_TTL_MS;
+  return nowMs - t < ttl;
+}
+
+function normalizeGeo(geo) {
+  if (!geo || typeof geo !== 'object') return null;
+  const code = String(geo.countryCode ?? '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+  return {
+    countryCode: code,
+    country: String(geo.country ?? '').trim() || code,
+    flag: String(geo.flag ?? '').trim(),
+    flagUrl: geo.flagUrl ? String(geo.flagUrl) : null,
+  };
+}
+
+async function readGeoCache(ctx, ip) {
+  const nowMs = Date.now();
+  const mem = geoMem.get(ip);
+  if (mem && mem.expiresAt > nowMs) return { hit: true, geo: mem.geo };
+  try {
+    const doc = await ctx.collection('rust_geoip').findOne({ ip });
+    if (doc && geoCacheFresh(doc, nowMs)) {
+      const geo = normalizeGeo(doc.geo);
+      const t = Date.parse(doc.checkedAt);
+      geoMem.set(ip, { geo, expiresAt: t + (geo ? GEO_OK_TTL_MS : GEO_NULL_TTL_MS) });
+      return { hit: true, geo };
+    }
+  } catch (err) {
+    ctx?.logger?.debug?.({ err: err?.message, ip }, 'Rust Admin: geo cache read failed');
+  }
+  return { hit: false, geo: null };
+}
+
+async function writeGeoCache(ctx, ip, geo, message = null) {
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const clean = normalizeGeo(geo);
+  if (geoMem.size >= GEO_MEM_LIMIT) {
+    const oldest = geoMem.keys().next().value;
+    if (oldest !== undefined) geoMem.delete(oldest);
+  }
+  geoMem.set(ip, { geo: clean, expiresAt: nowMs + (clean ? GEO_OK_TTL_MS : GEO_NULL_TTL_MS) });
+  try {
+    const col = ctx.collection('rust_geoip');
+    const existing = await col.findOne({ ip }).catch(() => null);
+    const fields = {
+      geo: clean,
+      message: message ? String(message).slice(0, 200) : null,
+      checkedAt: now,
+      updatedAt: now,
+    };
+    if (existing) await col.update({ ip }, { $set: fields });
+    else await col.insert({ ip, ...fields });
+  } catch (err) {
+    ctx?.logger?.debug?.({ err: err?.message, ip }, 'Rust Admin: geo cache write failed');
+  }
 }
 
 function ensureManager() {
@@ -1319,6 +1401,62 @@ const plugin = {
           throw upstreamError(err);
         }
         return { success: true, players, count: players.length };
+      }),
+    });
+
+    // Обогащение списка игроков: страна по IP (ipwho.is, кэш 7 дней).
+    // Принимает текущих игроков от панели, возвращает { [steamId]: { geo } }.
+    ctx.registerRoute({
+      method: 'POST',
+      url: '/servers/:id/players/enrichment',
+      preHandler: requireRead(),
+      handler: wrap(async (request) => {
+        const server = await loadServer(ctx, request.params.id);
+        const raw = Array.isArray(request.body?.players) ? request.body.players.slice(0, 300) : [];
+        const bySteam = new Map();
+        for (const p of raw) {
+          const steamId = String(p?.steamId ?? '').trim();
+          if (!/^\d{17}$/.test(steamId)) continue;
+          bySteam.set(steamId, extractIp(p?.address));
+        }
+        const uniqueIps = [...new Set([...bySteam.values()].filter((ip) => ip && isPublicIp(ip)))];
+        const geoByIp = new Map();
+        const missing = [];
+        for (const ip of uniqueIps) {
+          const cached = await readGeoCache(ctx, ip);
+          if (cached.hit) geoByIp.set(ip, cached.geo);
+          else missing.push(ip);
+        }
+        let pending = 0;
+        let error = null;
+        if (missing.length > 0) {
+          const nowMs = Date.now();
+          if (nowMs < geoCooldownUntil) {
+            error = 'геолокация временно недоступна (лимит запросов ipwho.is)';
+          } else {
+            const batch = missing.slice(0, GEO_MAX_LOOKUPS_PER_REQUEST);
+            pending = missing.length - batch.length;
+            const client = createGeoClient();
+            const results = await client.lookupIps(batch);
+            for (const [ip, res] of results) {
+              if (res.ok) {
+                geoByIp.set(ip, res.geo ?? null);
+                await writeGeoCache(ctx, ip, res.geo ?? null, res.message ?? null);
+              } else if (res.fatal) {
+                geoCooldownUntil = Date.now() + (res.retryAfterSec || 3600) * 1000;
+                error = res.error || 'лимит запросов ipwho.is';
+              } else {
+                error = res.error || 'не удалось определить страну игрока';
+              }
+            }
+          }
+        }
+        const players = {};
+        for (const [steamId, ip] of bySteam) {
+          const geo = ip && isPublicIp(ip) ? geoByIp.get(ip) ?? null : null;
+          players[steamId] = { geo };
+        }
+        return { success: true, players, pending, error, checkedAt: new Date().toISOString() };
       }),
     });
 
