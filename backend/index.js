@@ -48,6 +48,7 @@ import {
   extractIp,
   isPublicIp,
 } from './geo.js';
+import { BANLIST_TTL_MS, createBanListClient } from './banlist.js';
 import {
   OXIDEMOD_CACHE_VERSION,
   OXIDEMOD_REFRESH_MS,
@@ -739,6 +740,67 @@ async function writeGeoCache(ctx, ip, geo, message = null) {
   }
 }
 
+// ── Проверка игроков в публичном бан-листе rust-admin.ru ───────────────────
+// Данные — с официальной публичной страницы поиска rust-admin.ru/ban-list
+// (?q=<SteamID>&status=active). Результаты кэшируются в памяти и в коллекции
+// `rust_banlist` на 15 минут (общий кэш для всех серверов).
+
+const BANLIST_MAX_LOOKUPS_PER_REQUEST = 8;
+const BANLIST_MEM_LIMIT = 5000;
+/** steamId → { bans: Array, expiresAt } */
+const banListMem = new Map();
+let banListCooldownUntil = 0;
+
+async function readBanListCache(ctx, steamId) {
+  const nowMs = Date.now();
+  const mem = banListMem.get(steamId);
+  if (mem && mem.expiresAt > nowMs) return { hit: true, bans: mem.bans };
+  try {
+    const doc = await ctx.collection('rust_banlist').findOne({ steamId });
+    const t = doc?.checkedAt ? Date.parse(doc.checkedAt) : NaN;
+    if (doc && Array.isArray(doc.bans) && Number.isFinite(t) && nowMs - t < BANLIST_TTL_MS) {
+      const bans = doc.bans
+        .filter((b) => b && typeof b === 'object')
+        .map((b) => ({
+          project: String(b.project ?? ''),
+          reason: String(b.reason ?? 'Причина не указана'),
+          status: 'active',
+          date: String(b.date ?? ''),
+        }));
+      banListMem.set(steamId, { bans, expiresAt: t + BANLIST_TTL_MS });
+      return { hit: true, bans };
+    }
+  } catch (err) {
+    ctx?.logger?.debug?.({ err: err?.message, steamId }, 'Rust Admin: ban list cache read failed');
+  }
+  return { hit: false, bans: [] };
+}
+
+async function writeBanListCache(ctx, steamId, bans) {
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const clean = (Array.isArray(bans) ? bans : []).map((b) => ({
+    project: String(b?.project ?? '').slice(0, 120),
+    reason: String(b?.reason ?? 'Причина не указана').slice(0, 200),
+    status: 'active',
+    date: String(b?.date ?? '').slice(0, 120),
+  }));
+  if (banListMem.size >= BANLIST_MEM_LIMIT) {
+    const oldest = banListMem.keys().next().value;
+    if (oldest !== undefined) banListMem.delete(oldest);
+  }
+  banListMem.set(steamId, { bans: clean, expiresAt: nowMs + BANLIST_TTL_MS });
+  try {
+    const col = ctx.collection('rust_banlist');
+    const existing = await col.findOne({ steamId }).catch(() => null);
+    const fields = { bans: clean, checkedAt: now, updatedAt: now };
+    if (existing) await col.update({ steamId }, { $set: fields });
+    else await col.insert({ steamId, ...fields });
+  } catch (err) {
+    ctx?.logger?.debug?.({ err: err?.message, steamId }, 'Rust Admin: ban list cache write failed');
+  }
+}
+
 function ensureManager() {
   if (!manager) {
     manager = createRconManager({
@@ -1404,8 +1466,9 @@ const plugin = {
       }),
     });
 
-    // Обогащение списка игроков: страна по IP (ipwho.is, кэш 7 дней).
-    // Принимает текущих игроков от панели, возвращает { [steamId]: { geo } }.
+    // Обогащение списка игроков: страна по IP (ipwho.is, кэш 7 дней) и проверка
+    // в публичном бан-листе rust-admin.ru (кэш 15 минут).
+    // Принимает текущих игроков от панели, возвращает { [steamId]: { geo, ban } }.
     ctx.registerRoute({
       method: 'POST',
       url: '/servers/:id/players/enrichment',
@@ -1419,23 +1482,24 @@ const plugin = {
           if (!/^\d{17}$/.test(steamId)) continue;
           bySteam.set(steamId, extractIp(p?.address));
         }
+        // ── страна по IP ──
         const uniqueIps = [...new Set([...bySteam.values()].filter((ip) => ip && isPublicIp(ip)))];
         const geoByIp = new Map();
-        const missing = [];
+        const missingIps = [];
         for (const ip of uniqueIps) {
           const cached = await readGeoCache(ctx, ip);
           if (cached.hit) geoByIp.set(ip, cached.geo);
-          else missing.push(ip);
+          else missingIps.push(ip);
         }
         let pending = 0;
         let error = null;
-        if (missing.length > 0) {
+        if (missingIps.length > 0) {
           const nowMs = Date.now();
           if (nowMs < geoCooldownUntil) {
             error = 'геолокация временно недоступна (лимит запросов ipwho.is)';
           } else {
-            const batch = missing.slice(0, GEO_MAX_LOOKUPS_PER_REQUEST);
-            pending = missing.length - batch.length;
+            const batch = missingIps.slice(0, GEO_MAX_LOOKUPS_PER_REQUEST);
+            pending += missingIps.length - batch.length;
             const client = createGeoClient();
             const results = await client.lookupIps(batch);
             for (const [ip, res] of results) {
@@ -1451,12 +1515,56 @@ const plugin = {
             }
           }
         }
+        // ── активные баны на других проектах (rust-admin.ru/ban-list) ──
+        const banBySteam = new Map();
+        const missingBans = [];
+        for (const steamId of bySteam.keys()) {
+          const cached = await readBanListCache(ctx, steamId);
+          if (cached.hit) {
+            banBySteam.set(steamId, { status: cached.bans.length > 0 ? 'banned' : 'clean', items: cached.bans });
+          } else {
+            missingBans.push(steamId);
+          }
+        }
+        let banError = null;
+        if (missingBans.length > 0) {
+          const nowMs = Date.now();
+          if (nowMs < banListCooldownUntil) {
+            banError = 'проверка бан-листа временно недоступна (лимит запросов rust-admin.ru)';
+          } else {
+            const batch = missingBans.slice(0, BANLIST_MAX_LOOKUPS_PER_REQUEST);
+            pending += missingBans.length - batch.length;
+            const client = createBanListClient();
+            const results = await client.checkSteamIds(batch);
+            for (const [steamId, res] of results) {
+              if (res.ok) {
+                const items = Array.isArray(res.bans) ? res.bans : [];
+                banBySteam.set(steamId, { status: items.length > 0 ? 'banned' : 'clean', items });
+                await writeBanListCache(ctx, steamId, items);
+              } else if (res.fatal) {
+                banListCooldownUntil = Date.now() + (res.retryAfterSec || 300) * 1000;
+                banError = res.error || 'проверка бан-листа временно недоступна';
+              } else {
+                banError = res.error || 'не удалось проверить игрока в бан-листе';
+              }
+            }
+          }
+        }
         const players = {};
         for (const [steamId, ip] of bySteam) {
           const geo = ip && isPublicIp(ip) ? geoByIp.get(ip) ?? null : null;
-          players[steamId] = { geo };
+          const ban = banBySteam.get(steamId) ?? { status: 'unknown', items: [] };
+          players[steamId] = { geo, ban };
         }
-        return { success: true, players, pending, error, checkedAt: new Date().toISOString() };
+        return {
+          success: true,
+          players,
+          pending,
+          error: error || banError || null,
+          geoError: error,
+          banError,
+          checkedAt: new Date().toISOString(),
+        };
       }),
     });
 

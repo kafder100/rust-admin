@@ -115,12 +115,29 @@ export interface RustPlayerGeo {
 
 export interface RustPlayerEnrichment {
   geo: RustPlayerGeo | null;
+  /** Активные баны на других проектах по данным rust-admin.ru/ban-list. */
+  ban: RustPlayerBan;
+}
+
+export interface RustPlayerBanItem {
+  project: string;
+  reason: string;
+  status: 'active';
+  /** Строка срока: «Бессрочно» или «До DD.MM.YYYY, HH:MM». */
+  date: string;
+}
+
+export interface RustPlayerBan {
+  /** banned — есть активные баны; clean — банов нет; unknown — проверить не удалось/ещё не проверялся. */
+  status: 'banned' | 'clean' | 'unknown';
+  items: RustPlayerBanItem[];
 }
 
 export interface RustPlayersEnrichment {
   players: Record<string, RustPlayerEnrichment>;
   pending: number;
   error: string | null;
+  banError?: string | null;
   checkedAt: string;
 }
 
@@ -365,16 +382,38 @@ export async function fetchPlayers(serverId: string): Promise<RustPlayer[]> {
   return Array.isArray(res.players) ? res.players : [];
 }
 
-/** Страна игроков по IP (ipwho.is на бэкенде, кэш 7 дней). */
+/** Страна игроков по IP (ipwho.is на бэкенде, кэш 7 дней) и активные баны (rust-admin.ru/ban-list, кэш 15 минут). */
 export async function fetchPlayersEnrichment(
   serverId: string,
   players: Array<{ steamId: string; address: string }>,
 ): Promise<RustPlayersEnrichment> {
   const res = await unwrap<any>(api.post(`${sid(serverId)}/players/enrichment`, { players }));
+  const rawPlayers = res && typeof res.players === 'object' && res.players ? res.players : {};
+  const normalized: Record<string, RustPlayerEnrichment> = {};
+  for (const [steamId, value] of Object.entries<any>(rawPlayers)) {
+    const rawBan = value?.ban;
+    const status: RustPlayerBan['status'] =
+      rawBan?.status === 'banned' || rawBan?.status === 'clean' ? rawBan.status : 'unknown';
+    const items: RustPlayerBanItem[] = Array.isArray(rawBan?.items)
+      ? rawBan.items
+          .filter((b: any) => b && typeof b === 'object')
+          .map((b: any) => ({
+            project: String(b.project ?? ''),
+            reason: String(b.reason ?? 'Причина не указана'),
+            status: 'active' as const,
+            date: String(b.date ?? ''),
+          }))
+      : [];
+    normalized[steamId] = {
+      geo: value?.geo && typeof value.geo === 'object' ? value.geo : null,
+      ban: { status, items },
+    };
+  }
   return {
-    players: res && typeof res.players === 'object' && res.players ? res.players : {},
+    players: normalized,
     pending: Math.max(0, Number(res?.pending) || 0),
     error: res?.error ?? null,
+    banError: res?.banError ?? null,
     checkedAt: String(res?.checkedAt ?? new Date().toISOString()),
   };
 }

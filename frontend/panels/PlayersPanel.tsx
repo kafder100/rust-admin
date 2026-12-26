@@ -2,7 +2,7 @@
  * Rust Admin — игроки онлайн: кик, бан (бессрочный и временный), мут.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Users } from 'lucide-react';
+import { ExternalLink, RefreshCw, Users } from 'lucide-react';
 import * as api from '../api';
 import type { RustPlayer } from '../api';
 import { Button, Card, CardTitle, Input, Spinner } from '../ui';
@@ -41,6 +41,7 @@ export function PlayersPanel({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [enrichment, setEnrichment] = useState<Record<string, api.RustPlayerEnrichment>>({});
   const [geoBusy, setGeoBusy] = useState(false);
+  const [banError, setBanError] = useState<string | null>(null);
   const nowMs = now ?? Date.now();
   // Секунды, прошедшие с момента получения снимка playerlist: прибавляем их к
   // ConnectedSeconds каждого игрока, чтобы время в игре шло в формате ЧЧ:ММ:СС.
@@ -73,6 +74,7 @@ export function PlayersPanel({
           const res = await api.fetchPlayersEnrichment(serverId, payload);
           if (cancelled) return;
           setEnrichment((prev) => ({ ...prev, ...res.players }));
+          setBanError(res.banError ?? null);
           if (res.pending <= 0) break;
         } catch {
           break;
@@ -191,6 +193,7 @@ export function PlayersPanel({
               <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="px-3 py-2">Игрок</th>
                 <th className="px-3 py-2">Страна</th>
+                <th className="px-3 py-2">Бан-лист</th>
                 <th className="px-3 py-2">SteamID</th>
                 <th className="px-3 py-2 hidden md:table-cell">Пинг</th>
                 <th className="px-3 py-2 hidden md:table-cell">Здоровье</th>
@@ -202,6 +205,8 @@ export function PlayersPanel({
                 const key = p.steamId;
                 const info = enrichment[p.steamId];
                 const geo = info?.geo ?? null;
+                const banInfo = info?.ban ?? null;
+                const banLink = `https://rust-admin.ru/ban-list?q=${encodeURIComponent(p.steamId)}&status=active`;
                 return (
                   <tr key={key} className="border-t border-border align-top">
                     <td className="px-3 py-2">
@@ -248,6 +253,67 @@ export function PlayersPanel({
                           {!info && geoBusy ? '…' : '—'}
                         </span>
                       )}
+                    </td>
+                    <td className="px-3 py-2 align-top" data-player-ban={p.steamId} data-ban-status={banInfo?.status ?? 'unknown'}>
+                      <div className="flex min-w-[10rem] max-w-[17rem] flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {banInfo?.status === 'banned' ? (
+                            <span
+                              className="inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium"
+                              style={{
+                                borderColor: 'hsl(0 84% 60% / 0.8)',
+                                backgroundColor: 'hsl(0 84% 60% / 0.14)',
+                                color: 'hsl(0 93% 82%)',
+                              }}
+                              title={`Активных банов на других проектах: ${banInfo.items.length}`}
+                            >
+                              Забанен{banInfo.items.length > 1 ? ` (${banInfo.items.length})` : ''}
+                            </span>
+                          ) : banInfo?.status === 'clean' ? (
+                            <span
+                              className="inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium"
+                              style={{
+                                borderColor: 'hsl(160 84% 39% / 0.7)',
+                                backgroundColor: 'hsl(160 84% 39% / 0.12)',
+                                color: 'hsl(152 76% 80%)',
+                              }}
+                            >
+                              Нет банов
+                            </span>
+                          ) : (
+                            <span
+                              className="inline-flex items-center rounded border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                              title={banError || 'Проверка в бан-листе ещё не завершена'}
+                            >
+                              {!info && geoBusy ? 'Проверка…' : 'Нет данных'}
+                            </span>
+                          )}
+                          <a
+                            href={banLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-sky-300 hover:underline"
+                            title="Открыть игрока в бан-листе rust-admin.ru"
+                          >
+                            бан-лист <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                        {banInfo?.status === 'banned' && banInfo.items.length > 0 ? (
+                          <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+                            {banInfo.items.slice(0, 2).map((b, i) => (
+                              <li
+                                key={`${b.project}-${i}`}
+                                className="truncate"
+                                title={`${b.project ? `${b.project}: ` : ''}${b.reason}${b.date ? ` (${b.date})` : ''}`}
+                              >
+                                <span className="text-red-300">{b.reason || 'Причина не указана'}</span>
+                                {b.project ? <span> · {b.project}</span> : null}
+                              </li>
+                            ))}
+                            {banInfo.items.length > 2 ? <li>ещё {banInfo.items.length - 2}…</li> : null}
+                          </ul>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">{p.steamId}</td>
                     <td className="px-3 py-2 hidden md:table-cell font-mono text-xs">{p.ping} мс</td>
