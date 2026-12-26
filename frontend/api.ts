@@ -134,6 +134,8 @@ export interface RustBan {
   raw: string;
 }
 
+export type RustOxidePluginStatus = 'loaded' | 'unloaded' | 'error';
+
 export interface RustOxidePlugin {
   index: number;
   name: string;
@@ -142,6 +144,10 @@ export interface RustOxidePlugin {
   author: string;
   durationSeconds: number | null;
   file: string;
+  /** loaded — запущен; unloaded — выгружен; error — не запустился из-за ошибки. */
+  status?: RustOxidePluginStatus;
+  /** Текст ошибки компиляции/загрузки для status === 'error'. */
+  error?: string | null;
 }
 
 export interface RustOxidePluginsResponse {
@@ -183,6 +189,8 @@ export interface RustOxideUpdates {
   checkedAt: string | null;
   stale: boolean;
   running: boolean;
+  /** Ход проверки обновлений, пока она идёт: сколько плагинов уже проверено из скольких. */
+  progress?: { done: number; total: number } | null;
   error: string | null;
   /** Только найденные на oxidemod.com плагины; отсутствующих здесь — не показываем. */
   entries: RustOxideUpdateEntry[];
@@ -527,11 +535,16 @@ export function isOxideUpdateAvailable(
 }
 
 function toOxideUpdates(res: any): RustOxideUpdates {
+  const p = res?.progress;
   return {
     configured: Boolean(res?.configured),
     checkedAt: res?.checkedAt ?? null,
     stale: Boolean(res?.stale),
     running: Boolean(res?.running),
+    progress:
+      p && typeof p === 'object'
+        ? { done: Math.max(0, Number(p.done) || 0), total: Math.max(0, Number(p.total) || 0) }
+        : null,
     error: res?.error ?? null,
     entries: Array.isArray(res?.entries) ? res.entries : [],
   };

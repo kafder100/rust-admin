@@ -4,7 +4,8 @@
  * На серверах без Oxide/uMod раздел показывает недоступность функций.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ExternalLink, KeyRound, Puzzle, RefreshCw, Shield, Users } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { AlertTriangle, ExternalLink, KeyRound, Puzzle, RefreshCw, Search, Shield, Users, X } from 'lucide-react';
 import * as api from '../api';
 import type { RustOxidePlugin, RustOxideUpdates } from '../api';
 import { Badge, Button, Card, CardTitle, Input, Select, SelectItem, Skeleton, Spinner } from '../ui';
@@ -16,6 +17,45 @@ interface Notice {
 }
 
 const PLUGIN_NAME_RE = /^[A-Za-z0-9_]{1,64}$/;
+
+type PluginStatus = 'loaded' | 'unloaded' | 'error';
+type PluginFilter = 'all' | 'loaded' | 'disabled' | 'update';
+type PluginTone = 'neutral' | 'update' | 'uptodate' | 'error';
+
+const PLUGIN_FILTERS: Array<{ id: PluginFilter; label: string }> = [
+  { id: 'all', label: 'Все' },
+  { id: 'loaded', label: 'Запущенные' },
+  { id: 'disabled', label: 'Отключённые' },
+  { id: 'update', label: 'Обновление' },
+];
+
+// Обводка контейнера плагина: жёлтая — есть обновление, зелёная — установлена
+// последняя версия, красная — плагин не запустился из-за ошибки, нейтральная —
+// остальные (в том числе отключённые плагины — прозрачные/нейтральные).
+const PLUGIN_TONE_CLASS: Record<PluginTone, string> = {
+  neutral: 'border-border bg-transparent',
+  update: 'border-amber-400/70 bg-amber-950/15',
+  uptodate: 'border-emerald-500/60 bg-emerald-950/15',
+  error: 'border-red-500/70 bg-red-950/20',
+};
+
+// Inline-цвета дублируют классы выше: панель Catalyst собирает Tailwind-CSS
+// заранее, и классов из плагина, установленного через маркетплейс, в нём
+// может не быть — обводка должна быть цветной в любом случае.
+const PLUGIN_TONE_STYLE: Record<PluginTone, CSSProperties> = {
+  neutral: { borderColor: 'hsl(var(--border))', backgroundColor: 'transparent' },
+  update: { borderColor: 'hsl(43 96% 56% / 0.85)', backgroundColor: 'hsl(43 96% 56% / 0.08)' },
+  uptodate: { borderColor: 'hsl(160 84% 39% / 0.8)', backgroundColor: 'hsl(160 84% 39% / 0.08)' },
+  error: { borderColor: 'hsl(0 84% 60% / 0.85)', backgroundColor: 'hsl(0 84% 60% / 0.10)' },
+};
+
+function pluginTone(status: PluginStatus, hasUpdate: boolean, upToDate: boolean): PluginTone {
+  if (status === 'error') return 'error';
+  if (status !== 'loaded') return 'neutral';
+  if (hasUpdate) return 'update';
+  if (upToDate) return 'uptodate';
+  return 'neutral';
+}
 
 export function OxidePanel({
   serverId,
@@ -45,6 +85,8 @@ export function OxidePanel({
   const [checking, setChecking] = useState(false);
 
   const [pluginFile, setPluginFile] = useState('');
+  const [pluginQuery, setPluginQuery] = useState('');
+  const [pluginFilter, setPluginFilter] = useState<PluginFilter>('all');
   const [permOp, setPermOp] = useState<'grant' | 'revoke'>('grant');
   const [permKind, setPermKind] = useState<'user' | 'group'>('user');
   const [permTarget, setPermTarget] = useState('');
@@ -108,6 +150,8 @@ export function OxidePanel({
     setLoaded(false);
     setNotice(null);
     setError(null);
+    setPluginQuery('');
+    setPluginFilter('all');
   }, [serverId]);
 
   // ── oxidemod.com: сохранённые результаты проверки обновлений ──────────────
@@ -135,7 +179,7 @@ export function OxidePanel({
     const id = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void loadUpdates();
-    }, 2500);
+    }, 1500);
     return () => clearInterval(id);
   }, [updates?.running, loadUpdates]);
 
@@ -163,6 +207,47 @@ export function OxidePanel({
     for (const e of updates?.entries ?? []) map.set(e.key, e);
     return map;
   }, [updates]);
+
+  const pluginRows = useMemo(
+    () =>
+      plugins.map((p) => {
+        const status: PluginStatus = p.status ?? 'loaded';
+        const upd = updateByKey.get(api.oxidePluginKey(p.name, p.author));
+        const hasUpdate = Boolean(upd && api.isOxideUpdateAvailable(upd.latestVersion, p.version));
+        const upToDate = Boolean(upd && upd.latestVersion && p.version && !hasUpdate);
+        const tone = pluginTone(status, hasUpdate, upToDate);
+        return { p, status, upd, hasUpdate, upToDate, tone };
+      }),
+    [plugins, updateByKey],
+  );
+
+  const filterCounts = useMemo(
+    () => ({
+      all: pluginRows.length,
+      loaded: pluginRows.filter((r) => r.status === 'loaded').length,
+      disabled: pluginRows.filter((r) => r.status !== 'loaded').length,
+      update: pluginRows.filter((r) => r.hasUpdate).length,
+    }),
+    [pluginRows],
+  );
+
+  const visiblePlugins = useMemo(() => {
+    const q = pluginQuery.trim().toLowerCase();
+    return pluginRows.filter((r) => {
+      if (pluginFilter === 'loaded' && r.status !== 'loaded') return false;
+      if (pluginFilter === 'disabled' && r.status === 'loaded') return false;
+      if (pluginFilter === 'update' && !r.hasUpdate) return false;
+      if (!q) return true;
+      return [r.p.name, r.p.title, r.p.author, r.p.version, r.p.file, r.p.error ?? ''].some((v) =>
+        String(v ?? '').toLowerCase().includes(q),
+      );
+    });
+  }, [pluginRows, pluginFilter, pluginQuery]);
+
+  const progress =
+    updates?.running && updates.progress && updates.progress.total > 0
+      ? { done: Math.min(updates.progress.done, updates.progress.total), total: updates.progress.total }
+      : null;
 
   const run = async (
     key: string,
@@ -197,6 +282,9 @@ export function OxidePanel({
 
   const reloadPlugin = (name: string) =>
     run(`reload-${name}`, () => api.oxideReload(serverId, name), () => `Плагин ${name} перезагружается`);
+
+  const startPlugin = (name: string) =>
+    run(`start-${name}`, () => api.oxideLoad(serverId, name), () => `Плагин ${name} запускается`);
 
   const reloadAll = () =>
     run('reload-all', () => api.oxideReload(serverId, '*'), () => 'Перезагрузка всех плагинов запущена', {
@@ -402,6 +490,19 @@ export function OxidePanel({
               {updates?.running || checking ? <Spinner /> : <RefreshCw className="h-3.5 w-3.5" />} Проверить обновления
             </Button>
           </div>
+          {progress ? (
+            <div className="mt-2 flex items-center gap-2" data-oxide-progress={`${progress.done}/${progress.total}`}>
+              <div className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.10)' }}>
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{ width: `${Math.round((progress.done / progress.total) * 100)}%`, backgroundColor: '#38bdf8' }}
+                />
+              </div>
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                проверено {progress.done}/{progress.total} плагинов
+              </span>
+            </div>
+          ) : null}
           <p className="mt-1.5 text-[11px] text-muted-foreground">
             Плагины сверяются с каталогом oxidemod.com по названию и автору: для найденных показываются ссылка на страницу
             и доступность обновления, остальные не отмечаются. База плагинов общая для всех серверов: в API запрашиваются
@@ -425,68 +526,163 @@ export function OxidePanel({
             {busy?.startsWith('load-') ? <Spinner /> : null} Загрузить плагин
           </Button>
         </div>
+        <div className="flex flex-col gap-2 mb-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              value={pluginQuery}
+              onChange={(e) => setPluginQuery(e.target.value)}
+              placeholder="Поиск плагинов: название, автор, файл…"
+              className="pl-8 pr-8"
+              maxLength={80}
+              spellCheck={false}
+              autoComplete="off"
+              aria-label="Поиск плагинов"
+            />
+            {pluginQuery ? (
+              <button
+                type="button"
+                onClick={() => setPluginQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                title="Очистить поиск"
+                aria-label="Очистить поиск"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Фильтр плагинов">
+              {PLUGIN_FILTERS.map((f) => {
+                const active = pluginFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-plugin-filter={f.id}
+                    onClick={() => setPluginFilter(f.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                      active
+                        ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
+                        : 'border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                    }`}
+                    style={
+                      active
+                        ? {
+                            borderColor: 'hsl(199 89% 48% / 0.65)',
+                            backgroundColor: 'hsl(199 89% 48% / 0.15)',
+                            color: 'hsl(201 94% 86%)',
+                          }
+                        : undefined
+                    }
+                  >
+                    {f.label}
+                    <span className={`tabular-nums text-[11px] ${active ? 'text-sky-300/80' : 'opacity-70'}`}>
+                      {filterCounts[f.id]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {pluginQuery.trim() || pluginFilter !== 'all' ? (
+              <span className="text-[11px] text-muted-foreground" data-plugin-count="shown">
+                Показано {visiblePlugins.length} из {plugins.length}
+              </span>
+            ) : null}
+          </div>
+        </div>
         {plugins.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Плагинов нет — или список не получен. Файлы плагинов должны лежать в{' '}
             <span className="font-mono">oxide/plugins</span> на сервере.
           </p>
+        ) : visiblePlugins.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-3 text-sm text-muted-foreground">
+            <span>Плагины не найдены по заданным условиям.</span>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setPluginQuery('');
+                setPluginFilter('all');
+              }}
+            >
+              Сбросить поиск и фильтр
+            </Button>
+          </div>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="px-3 py-2">Плагин</th>
-                  <th className="px-3 py-2 hidden sm:table-cell">Версия</th>
-                  <th className="px-3 py-2 hidden md:table-cell">Автор</th>
-                  <th className="px-3 py-2 hidden lg:table-cell">Файл</th>
-                  <th className="px-3 py-2 text-right">Действия</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plugins.map((p) => {
-                  const upd = updateByKey.get(api.oxidePluginKey(p.name, p.author));
-                  const hasUpdate = upd ? api.isOxideUpdateAvailable(upd.latestVersion, p.version) : false;
-                  return (
-                  <tr key={`${p.index}-${p.file}`} className="border-t border-border align-top">
-                    <td className="px-3 py-2">
-                      <div className="font-medium">{p.name}</div>
+          <div className="flex flex-col gap-2">
+            {visiblePlugins.map(({ p, status, upd, hasUpdate, upToDate, tone }) => (
+              <div
+                key={`${p.index}-${p.file}`}
+                data-plugin={p.name}
+                data-plugin-status={status}
+                data-plugin-tone={tone}
+                className={`rounded-md border px-3 py-2.5 transition-colors ${PLUGIN_TONE_CLASS[tone]}`}
+                style={PLUGIN_TONE_STYLE[tone]}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium break-words">{p.name}</span>
                       {p.title && p.title !== p.name ? (
-                        <div className="text-[11px] text-muted-foreground">{p.title}</div>
+                        <span className="text-[11px] text-muted-foreground break-words">{p.title}</span>
                       ) : null}
+                      {status === 'unloaded' ? (
+                        <Badge tone="zinc" title="Плагин выгружен (oxide.unload) — не запущен">
+                          отключён
+                        </Badge>
+                      ) : null}
+                      {status === 'error' ? (
+                        <Badge tone="red" title="Плагин есть на диске, но не запустился из-за ошибки">
+                          ошибка запуска
+                        </Badge>
+                      ) : null}
+                      {upd && hasUpdate ? (
+                        <Badge
+                          tone="amber"
+                          title={`Установлена версия ${p.version || '—'}, на oxidemod.com — ${upd.latestVersion}`}
+                        >
+                          доступно обновление: {upd.latestVersion}
+                        </Badge>
+                      ) : null}
+                      {upd && !hasUpdate && upToDate ? (
+                        <Badge tone="green" title={`На oxidemod.com та же версия (${upd.latestVersion})`}>
+                          актуально
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                      <span>
+                        Версия: <span className="font-mono">{p.version || '—'}</span>
+                      </span>
+                      <span>Автор: {p.author || '—'}</span>
+                      <span className="font-mono">
+                        {p.file}
+                        {p.durationSeconds != null ? ` · ${p.durationSeconds.toFixed(2)} с` : ''}
+                      </span>
                       {upd ? (
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <a
-                            href={upd.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] text-sky-300 hover:underline"
-                            title={`Страница плагина на oxidemod.com: ${upd.name} — ${upd.author}`}
-                          >
-                            <ExternalLink className="h-3 w-3" /> oxidemod.com
-                          </a>
-                          {hasUpdate ? (
-                            <Badge
-                              tone="amber"
-                              title={`Установлена версия ${p.version || '—'}, на oxidemod.com — ${upd.latestVersion}`}
-                            >
-                              доступно обновление: {upd.latestVersion}
-                            </Badge>
-                          ) : upd.latestVersion && p.version ? (
-                            <Badge tone="green" title={`На oxidemod.com та же версия (${upd.latestVersion})`}>
-                              актуально
-                            </Badge>
-                          ) : null}
-                        </div>
+                        <a
+                          href={upd.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-sky-300 hover:underline"
+                          title={`Страница плагина на oxidemod.com: ${upd.name} — ${upd.author}`}
+                        >
+                          <ExternalLink className="h-3 w-3" /> oxidemod.com
+                        </a>
                       ) : null}
-                    </td>
-                    <td className="px-3 py-2 hidden sm:table-cell font-mono text-xs">{p.version || '—'}</td>
-                    <td className="px-3 py-2 hidden md:table-cell text-xs text-muted-foreground">{p.author || '—'}</td>
-                    <td className="px-3 py-2 hidden lg:table-cell font-mono text-[11px] text-muted-foreground">
-                      {p.file}
-                      {p.durationSeconds != null ? ` · ${p.durationSeconds.toFixed(2)} с` : ''}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex justify-end gap-1.5">
+                    </div>
+                    {status === 'error' && p.error ? (
+                      <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-black/25 px-2 py-1.5 font-mono text-[11px] leading-snug text-red-300">
+                        {p.error}
+                      </pre>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-1.5 shrink-0">
+                    {status === 'loaded' ? (
+                      <>
                         <Button
                           size="xs"
                           variant="outline"
@@ -505,18 +701,28 @@ export function OxidePanel({
                         >
                           {busy === `unload-${p.name}` ? <Spinner className="h-3 w-3" /> : null} Выгрузить
                         </Button>
-                      </div>
-                    </td>
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </>
+                    ) : (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={busy != null}
+                        onClick={() => void startPlugin(p.name)}
+                        title="oxide.load <плагин>"
+                      >
+                        {busy === `start-${p.name}` ? <Spinner className="h-3 w-3" /> : null} Запустить
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
         <p className="mt-2 text-[11px] text-muted-foreground">
           «Загрузить плагин» выполняет <span className="font-mono">oxide.load &lt;имя&gt;</span> для файла из{' '}
-          <span className="font-mono">oxide/plugins</span>. Перезагрузка и выгрузка действуют на уже работающие плагины.
+          <span className="font-mono">oxide/plugins</span>. «Перезагрузить» и «Выгрузить» действуют на запущенные плагины;
+          «Запустить» загружает отключённый или не запустившийся плагин (<span className="font-mono">oxide.load &lt;имя&gt;</span>).
         </p>
       </Card>
 

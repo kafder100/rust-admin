@@ -226,44 +226,98 @@ export function parseOxideVersion(text) {
   return { oxide: true, version: version || 'unknown', raw: raw.slice(0, 300) };
 }
 
+/**
+ * Parse the output of `oxide.plugins` (uMod / Oxide 2.x, see RustCommands.PluginsCommand):
+ *
+ *   Listing 4 plugins:
+ *     01 "Admin Radar" (5.4.3) by nivex (1.22s / 2 MB) - AdminRadar.cs
+ *     02 "Kits" (4.1.0) by k1lly0u (0.05s / 1.20 MB) - Kits.cs
+ *     03 OldPlugin - Unloaded
+ *     04 BrokenPlugin - Failed to compile:
+ *   BrokenPlugin.cs(10,20): error CS1002: ; expected
+ *
+ * Loaded plugins carry title/version/author and status "loaded". Files present
+ * on disk but not running are listed as "<Name> - Unloaded" (status "unloaded")
+ * or "<Name> - <loader error>" (status "error", the message may span lines).
+ */
 export function parseOxidePluginsResponse(text) {
   const raw = String(text ?? '').trim();
   if (isNotFound(raw)) return { oxide: false, plugins: [], raw };
   const plugins = [];
+  let current = null; // last non-loaded entry that may receive multi-line error lines
   for (const line of raw.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    // Line format: 01 "Admin Radar" (5.4.3) by nivex (1.22s / 2 MB) - AdminRadar.cs
+    if (/^\s*Listing\s+\d+\s+plugins?:\s*$/i.test(line)) {
+      current = null;
+      continue;
+    }
+    // Loaded plugin: 01 "Admin Radar" (5.4.3) by nivex (1.22s / 2 MB) - AdminRadar.cs
     // The trailing "(<time>s / <memory>)" stats block is optional (older builds print
     // only "(<time>s)" or nothing), and it must never leak into the author field.
     let m = line.match(
       /^\s*(\d+)\s+"?([^"]*?)"?\s+\(([^)]*)\)\s+by\s+(.+?)(?:\s+\((\d+(?:\.\d+)?)\s*s(?:\s*\/\s*[^)]*)?\))?\s+-\s+(\S+)\s*$/,
     );
-    if (!m) {
-      // Very old format without version/author parentheses.
-      m = line.match(/^\s*(\d+)\s+"?([^"]*?)"?\s+-\s+(\S+)\s*$/);
-      if (!m) continue;
-      const file = m[3];
+    if (m) {
+      const file = m[6];
       plugins.push({
         index: Number(m[1]),
         name: file.replace(/\.cs$/i, ''),
         title: String(m[2] || file.replace(/\.cs$/i, '')).trim(),
+        version: String(m[3] ?? '').trim(),
+        author: String(m[4] ?? '').trim(),
+        durationSeconds: m[5] !== undefined ? Number(m[5]) : null,
+        file,
+        status: 'loaded',
+        error: null,
+      });
+      current = null;
+      continue;
+    }
+    // Very old loaded format without version/author parentheses: 01 "Name" - Name.cs
+    m = line.match(/^\s*(\d+)\s+"?([^"]*?)"?\s+-\s+(\S+)\s*$/);
+    if (m && /\.(?:cs|dll)$/i.test(m[3])) {
+      const file = m[3];
+      const base = file.replace(/\.[^.]+$/, '');
+      plugins.push({
+        index: Number(m[1]),
+        name: base,
+        title: String(m[2] || base).trim(),
         version: '',
         author: '',
         durationSeconds: null,
         file,
+        status: 'loaded',
+        error: null,
       });
+      current = null;
       continue;
     }
-    const file = m[6];
-    plugins.push({
-      index: Number(m[1]),
-      name: file.replace(/\.cs$/i, ''),
-      title: String(m[2] || file.replace(/\.cs$/i, '')).trim(),
-      version: String(m[3] ?? '').trim(),
-      author: String(m[4] ?? '').trim(),
-      durationSeconds: m[5] !== undefined ? Number(m[5]) : null,
-      file,
-    });
+    // Not running: 02 PluginName - Unloaded  or  03 PluginName - <error message>.
+    m = line.match(/^\s*(\d+)\s+(.+?)\s+-\s+(.*\S)\s*$/);
+    if (m) {
+      const name = String(m[2] ?? '').trim().replace(/^"|"$/g, '');
+      const reason = String(m[3] ?? '').trim();
+      const unloaded = /^unloaded$/i.test(reason);
+      const entry = {
+        index: Number(m[1]),
+        name,
+        title: name,
+        version: '',
+        author: '',
+        durationSeconds: null,
+        file: `${name}.cs`,
+        status: unloaded ? 'unloaded' : 'error',
+        error: unloaded ? null : reason,
+      };
+      plugins.push(entry);
+      current = unloaded ? null : entry;
+      continue;
+    }
+    // Continuation line of a multi-line loader/compiler error.
+    if (current && current.status === 'error') {
+      const extra = line.trim();
+      if (extra) current.error = current.error ? `${current.error}\n${extra}` : extra;
+    }
   }
   return { oxide: true, plugins, raw };
 }

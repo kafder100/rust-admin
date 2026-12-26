@@ -248,28 +248,37 @@ function pluginRefsFrom(plugins) {
   const map = new Map();
   for (const p of Array.isArray(plugins) ? plugins : []) {
     if (!p || typeof p !== 'object') continue;
+    // Unloaded / failed plugins have no author or version in `oxide.plugins`,
+    // so they cannot be matched on oxidemod.com — keep them out of the lookup DB.
+    if (p.status && p.status !== 'loaded') continue;
     const ref = typeof p.key === 'string' && p.key
       ? { key: p.key, name: String(p.name ?? ''), title: String(p.title ?? ''), author: String(p.author ?? '') }
       : pluginKeyRef(p);
-    if (!ref.key || ref.key === '|') continue;
+    // A key without name or author ("name|" / "|author") can never match a resource.
+    const parts = ref.key.split('|');
+    if (parts.length !== 2 || !parts[0] || !parts[1]) continue;
     if (!map.has(ref.key)) map.set(ref.key, ref);
   }
   return [...map.values()];
 }
 
 async function readOxideServerState(ctx, serverId) {
-  const empty = { plugins: [], checkedAt: null, scannedAt: null, lastError: null, cooldownUntil: null };
+  const empty = { plugins: [], checkedAt: null, scannedAt: null, lastError: null, cooldownUntil: null, progress: null };
   try {
     const doc = await ctx.collection('rust_oxidemod').findOne({ serverId });
     // Documents written before the shared plugin database (v1.1.x) had `entries`
     // instead of `plugins`; they are obsolete and treated as "never checked".
     if (!doc || typeof doc !== 'object' || !Array.isArray(doc.plugins)) return empty;
+    const prog = doc.progress && typeof doc.progress === 'object'
+      ? { done: Math.max(0, Number(doc.progress.done) || 0), total: Math.max(0, Number(doc.progress.total) || 0) }
+      : null;
     return {
       plugins: pluginRefsFrom(doc.plugins),
       checkedAt: typeof doc.checkedAt === 'string' ? doc.checkedAt : null,
       scannedAt: typeof doc.scannedAt === 'string' ? doc.scannedAt : null,
       lastError: typeof doc.lastError === 'string' ? doc.lastError : null,
       cooldownUntil: typeof doc.cooldownUntil === 'string' ? doc.cooldownUntil : null,
+      progress: prog,
     };
   } catch (err) {
     ctx?.logger?.debug?.({ err: err?.message, serverId }, 'Rust Admin: oxide server state read failed');
@@ -285,7 +294,7 @@ async function writeOxideServerState(ctx, serverId, patch) {
     await col.update({ serverId }, { $set: { ...patch, updatedAt: now } });
   } else {
     await col.insert({
-      serverId, plugins: [], checkedAt: null, scannedAt: null, lastError: null, cooldownUntil: null,
+      serverId, plugins: [], checkedAt: null, scannedAt: null, lastError: null, cooldownUntil: null, progress: null,
       ...patch, updatedAt: now,
     });
   }
@@ -418,6 +427,7 @@ function oxideUpdatesView(state, assessment, { configured, running, error = null
     checkedAt,
     stale: assessment.stale,
     running,
+    progress: running && state.progress ? state.progress : null,
     error: state.lastError ?? error ?? null,
     entries,
   };
@@ -438,14 +448,14 @@ async function applyOxideScan(ctx, serverId, parsed) {
   const now = new Date().toISOString();
   if (!parsed.oxide) {
     await writeOxideServerState(ctx, serverId, {
-      plugins: [], checkedAt: now, scannedAt: now, lastError: null, cooldownUntil: null,
+      plugins: [], checkedAt: now, scannedAt: now, lastError: null, cooldownUntil: null, progress: null,
     });
     oxideScanAt.set(serverId, Date.now());
     return [];
   }
   const refs = pluginRefsFrom(parsed.plugins);
   const patch = { plugins: refs, scannedAt: now };
-  if (refs.length === 0) Object.assign(patch, { checkedAt: now, lastError: null, cooldownUntil: null });
+  if (refs.length === 0) Object.assign(patch, { checkedAt: now, lastError: null, cooldownUntil: null, progress: null });
   await writeOxideServerState(ctx, serverId, patch);
   oxideScanAt.set(serverId, Date.now());
   return refs;
@@ -490,10 +500,14 @@ async function runOxideRefresh(ctx, serverId, job, preRefs = null) {
   const nowMs = Date.now();
   const batchByResourceId = new Map();
   const searchQueue = [];
+  let freshCount = 0;
   for (const ref of refs) {
     if (job.cancelled) return;
     const doc = await readOxidePluginDoc(ctx, ref.key);
-    if (pluginDocFresh(doc, nowMs)) continue; // already checked on some server — no API call
+    if (pluginDocFresh(doc, nowMs)) {
+      freshCount += 1; // already checked on some server — no API call
+      continue;
+    }
     if (doc && doc.found && doc.resourceId) {
       if (!batchByResourceId.has(doc.resourceId)) batchByResourceId.set(doc.resourceId, []);
       batchByResourceId.get(doc.resourceId).push(ref);
@@ -502,12 +516,33 @@ async function runOxideRefresh(ctx, serverId, job, preRefs = null) {
     }
   }
 
+  // Progress ("проверено 5/20 плагинов") is relative to all lookup-eligible
+  // plugins of this server: fresh shared records count as already checked,
+  // the rest advance as the API answers arrive.
+  const total = refs.length;
+  const completedKeys = new Set();
+  const writeProgress = async () => {
+    if (total <= 0) return;
+    await writeOxideServerState(ctx, serverId, {
+      progress: { done: Math.min(total, freshCount + completedKeys.size), total },
+    });
+  };
+  const markDone = async (ref) => {
+    if (total <= 0 || completedKeys.has(ref.key)) return;
+    completedKeys.add(ref.key);
+    await writeProgress();
+  };
+  // If nothing needs an API lookup (another server filled the records while
+  // this job was queued), there is no progress to report.
+  if (total > 0 && freshCount < total) await writeProgress();
+
   const client = createOxideClient({ apiKey });
   let failures = 0;
   const failFatal = async (res) => {
     await writeOxideServerState(ctx, serverId, {
       lastError: res.error || 'ошибка запроса к oxidemod.com',
       cooldownUntil: new Date(Date.now() + (res.retryAfterSec || 300) * 1000).toISOString(),
+      progress: null,
     });
   };
 
@@ -529,8 +564,12 @@ async function runOxideRefresh(ctx, serverId, job, preRefs = null) {
         for (const ref of list) {
           if (job.cancelled) return;
           const match = res ? findMatchingResource([res], ref) : null;
-          if (match) await writeOxidePluginDoc(ctx, ref, { found: true, match, checkedAt });
-          else searchQueue.push(ref); // removed or renamed on the site -> fresh search
+          if (match) {
+            await writeOxidePluginDoc(ctx, ref, { found: true, match, checkedAt });
+            await markDone(ref);
+          } else {
+            searchQueue.push(ref); // removed or renamed on the site -> fresh search
+          }
         }
       }
     }
@@ -539,7 +578,10 @@ async function runOxideRefresh(ctx, serverId, job, preRefs = null) {
   for (const ref of searchQueue) {
     if (job.cancelled) return;
     const query = String(ref.title || ref.name || '').trim().slice(0, 64);
-    if (!query) continue;
+    if (!query) {
+      await markDone(ref);
+      continue;
+    }
     const res = await client.searchPlugins(query);
     if (job.cancelled) return;
     if (!res.ok) {
@@ -552,6 +594,7 @@ async function runOxideRefresh(ctx, serverId, job, preRefs = null) {
     }
     const match = findMatchingResource(res.resources ?? [], ref);
     await writeOxidePluginDoc(ctx, ref, { found: Boolean(match), match, checkedAt: new Date().toISOString() });
+    await markDone(ref);
   }
 
   const now = new Date().toISOString();
@@ -561,6 +604,7 @@ async function runOxideRefresh(ctx, serverId, job, preRefs = null) {
     checkedAt: now,
     lastError: failures > 0 ? `не все плагины проверены: ошибок запросов — ${failures}` : null,
     cooldownUntil: null,
+    progress: null,
   });
 }
 
